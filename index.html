@@ -46,7 +46,6 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Skrytí scrollbarů u horizontálních lišt na mobilu */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -54,7 +53,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Jemná animace pro modální okna a toasty */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -215,12 +213,11 @@
       slate:  { label: 'Šedá',      border: 'border-t-slate-500',   bg: 'bg-slate-100/70',  badge: 'bg-slate-200 text-slate-800',     dot: 'bg-slate-500' },
     };
 
+    // Úrovně dovedností dle oddílové přihlášky
     const SKILL_LABELS = {
-      zacatecnik: 'Začátečník',
-      mirne: 'Mírně pokročilý',
-      pokrocily: 'Pokročilý',
-      expert: 'Expert',
-      nejezdi: 'Nejezdí',
+      neumi: 'Neumí',
+      stalo: 'Už na tom stálo',
+      umi:   'Umí',
     };
 
     const RENTAL_ITEMS = [
@@ -248,6 +245,7 @@
       rentalFilter: 'all',
       gameView: 'timeline', // 'timeline' | 'backlog'
       gameCatFilter: 'all',
+      gameStatusFilter: 'all',
       peopleSearch: '',
       peopleRoleFilter: 'all',
       peopleGearFilter: 'all',
@@ -256,12 +254,8 @@
     // -----------------------------------------------------------------------
     // POMOCNÉ FUNKCE PRO DATOVOU VRSTVU (FIRESTORE / LOKÁLNÍ FALLBACK)
     // -----------------------------------------------------------------------
-    function colRef(name) {
-      return collection(db, name);
-    }
-    function docRef(name, id) {
-      return doc(db, name, id);
-    }
+    const colRef = (name) => collection(db, name);
+    const docRef = (name, id) => doc(db, name, id);
 
     function showFirebaseError(msg) {
       const banner = document.getElementById('firebase-error-banner');
@@ -324,7 +318,7 @@
         console.error('Chyba připojení k Firebase:', err);
         isLocalMode = true;
         setSyncStatus('error', 'Chyba Firebase – zkontroluj Auth/Rules');
-        showFirebaseError('Nepodařilo se přihlásit k Firebase. Zkontroluj ve Firebase Console, že máš v Security → Authentication zapnuté Anonymous přihlášení a publikovaná Rules ve Firestore.');
+        showFirebaseError('Nepodařilo se přihlásit k Firebase. Zkontroluj ve Firebase Console, že máš zapnuté Anonymous přihlášení a publikovaná Rules ve Firestore.');
         renderApp();
       }
     }
@@ -361,7 +355,7 @@
           (err) => {
             console.error(`Chyba odběru ${colName}:`, err);
             setSyncStatus('error', 'Chyba oprávnění Firestore');
-            showFirebaseError('Databáze odmítla přístup (permission-denied). Zkontroluj ve Firebase Console → Firestore Database → Rules, že máš publikované pravidlo: allow read, write: if request.auth != null;');
+            showFirebaseError('Databáze odmítla přístup (permission-denied). Zkontroluj ve Firebase Console → Firestore Database → Rules pravidlo: allow read, write: if request.auth != null;');
           }
         );
       });
@@ -398,7 +392,7 @@
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || (a.title || '').localeCompare(b.title || '', 'cs'));
 
     // -----------------------------------------------------------------------
-    // POMOCNÉ UI FUNKCE (ESCAPOVÁNÍ, ŠTÍTKY, TOASTY, MODÁLY)
+    // POMOCNÉ UI FUNKCE (ESCAPOVÁNÍ, ŠTÍTKY, NORMALIZACE ROLÍ/ÚROVNÍ)
     // -----------------------------------------------------------------------
     function esc(str) {
       return String(str ?? '')
@@ -409,24 +403,58 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Zpětná kompatibilita: starší 'vedouci' se chová jako 'dospelak'
+    function isAdult(role) {
+      return role === 'dospelak' || role === 'vedouci';
+    }
+
+    // Normalizace starších i nových hodnot úrovní
+    function getSkillLabel(skill) {
+      if (!skill) return '';
+      if (SKILL_LABELS[skill]) return SKILL_LABELS[skill];
+      if (skill === 'zacatecnik') return SKILL_LABELS.neumi;
+      if (skill === 'mirne') return SKILL_LABELS.stalo;
+      if (skill === 'pokrocily' || skill === 'expert') return SKILL_LABELS.umi;
+      return '';
+    }
+
+    // Zjistí, na čem člověk aktuálně jezdí ('lyze' | 'snb' | 'nelyzar')
+    function getCurrentGear(p) {
+      if (p.gear === 'oboje') return p.activeGear === 'snb' ? 'snb' : 'lyze';
+      if (p.gear === 'snb') return 'snb';
+      if (p.gear === 'lyze') return 'lyze';
+      return 'nelyzar';
+    }
+
     function roleBadge(role) {
-      if (role === 'vedouci') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">Vedoucí</span>`;
+      if (isAdult(role)) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">Dospělák</span>`;
       }
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">Dítě</span>`;
     }
 
-    function gearBadge(gear, skill = null) {
-      const skText = (gear !== 'nelyzar' && skill && SKILL_LABELS[skill] && skill !== 'nejezdi')
-        ? ` • ${SKILL_LABELS[skill]}`
-        : '';
-      if (gear === 'lyze') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800">Lyže${skText}</span>`;
+    // Štítek vybavení a úrovně (pro seznamy mimo družstva / nepřiřazené)
+    function gearBadge(p, showSkill = true) {
+      if (p.gear === 'nelyzar') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700">Nejde na svah</span>`;
       }
-      if (gear === 'snb') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800">SNB${skText}</span>`;
+      if (p.gear === 'oboje') {
+        if (!showSkill) {
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-violet-100 text-violet-800">Oboje (Lyže + SNB)</span>`;
+        }
+        const lyzeTxt = getSkillLabel(p.skillLyze || p.skill) || 'Nezadáno';
+        const snbTxt = getSkillLabel(p.skillSnb || p.skill) || 'Nezadáno';
+        return `
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800">🎿 Lyže: ${lyzeTxt}</span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800">🏂 SNB: ${snbTxt}</span>
+        `;
       }
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700">Nejde na svah</span>`;
+      const sk = showSkill ? getSkillLabel(p.gear === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill)) : '';
+      const skPart = sk ? ` • ${sk}` : '';
+      if (p.gear === 'snb') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800">🏂 SNB${skPart}</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800">🎿 Lyže${skPart}</span>`;
     }
 
     function showToast(message, type = 'info') {
@@ -542,7 +570,6 @@
 
       return `
         <div class="space-y-5">
-          <!-- Hlavička sekce -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-2xl font-extrabold text-slate-900">Doprava – Skibusy a auta</h2>
@@ -567,18 +594,16 @@
           <!-- Nepřiřazení lidé -->
           ${unassigned.length > 0 ? `
             <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="font-bold text-amber-900 flex items-center gap-2">
-                  <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i>
-                  Nepřiřazeno do vozidla (${unassigned.length})
-                </h3>
-              </div>
+              <h3 class="font-bold text-amber-900 mb-3 flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i>
+                Nepřiřazeno do vozidla (${unassigned.length})
+              </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 ${unassigned.map(p => `
                   <div class="bg-white rounded-xl p-3 border border-amber-200/80 flex items-center justify-between gap-2 shadow-xs">
                     <div class="min-w-0">
                       <div class="font-bold text-slate-900 text-sm truncate">${esc(p.name)}</div>
-                      <div class="flex items-center gap-1.5 mt-1">${roleBadge(p.role)} ${gearBadge(p.gear)}</div>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">${roleBadge(p.role)} ${gearBadge(p, false)}</div>
                     </div>
                     <select onchange="assignVehicle('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-700 max-w-[130px]">
                       <option value="">Zařadit...</option>
@@ -633,7 +658,6 @@
                         </div>
                       </div>
 
-                      <!-- Ukazatel nástupu -->
                       <div class="mt-3 flex items-center justify-between text-xs font-semibold text-slate-500">
                         <span>Nastoupeno: <strong class="text-slate-800">${boarded} / ${passengers.length}</strong></span>
                         ${passengers.length > 0 && boarded === passengers.length
@@ -657,7 +681,7 @@
                             </span>
                             <div class="min-w-0">
                               <div class="font-bold text-sm truncate ${p.checkedIn ? 'text-emerald-950' : 'text-slate-900'}">${esc(p.name)}</div>
-                              <div class="flex items-center gap-1.5 mt-0.5">${roleBadge(p.role)} ${gearBadge(p.gear)}</div>
+                              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">${roleBadge(p.role)} ${gearBadge(p, false)}</div>
                             </div>
                           </button>
                           <select onchange="assignVehicle('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-600 max-w-[115px] shrink-0">
@@ -677,7 +701,7 @@
     }
 
     // =======================================================================
-    // 2. SEKCE: DRUŽSTVA (SVAH) – BARVY, ÚROVNĚ, ODDĚLENÍ NELYŽAŘŮ
+    // 2. SEKCE: DRUŽSTVA (SVAH) – NAMÍCHANÁ DRUŽSTVA + PŘEPÍNAČ [LYŽE | SNB]
     // =======================================================================
     function renderDruzstva() {
       const teams = getTeams();
@@ -691,7 +715,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-2xl font-extrabold text-slate-900">Družstva na svahu</h2>
-              <p class="text-sm text-slate-500">Barevné skupiny, úrovně dovedností a živé poznámky ze svahu</p>
+              <p class="text-sm text-slate-500">Barevné skupiny, živý přehled Lyže/SNB a přepínání vybavení jedním kliknutím</p>
             </div>
             <button onclick="openTeamModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm shadow-sm flex items-center gap-1.5 self-start sm:self-auto transition">
               <i data-lucide="plus" class="w-4 h-4"></i>
@@ -711,7 +735,7 @@
                   <div class="bg-white rounded-xl p-3 border border-amber-200/80 flex items-center justify-between gap-2 shadow-xs">
                     <div class="min-w-0">
                       <div class="font-bold text-slate-900 text-sm truncate">${esc(p.name)}</div>
-                      <div class="flex flex-wrap items-center gap-1.5 mt-1">${roleBadge(p.role)} ${gearBadge(p.gear, p.skill)}</div>
+                      <div class="flex flex-wrap items-center gap-1 mt-1">${roleBadge(p.role)} ${gearBadge(p, true)}</div>
                     </div>
                     <select onchange="assignTeam('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-700 max-w-[130px]">
                       <option value="">Zařadit...</option>
@@ -731,14 +755,14 @@
                   <i data-lucide="coffee" class="w-4 h-4 text-slate-600"></i>
                   Nejdou na svah (${unassignedNonSkiers.length})
                 </h3>
-                <span class="text-xs font-medium text-slate-500">Odděleno od lyžařů (lze zařadit např. do skupiny Chata)</span>
+                <span class="text-xs font-medium text-slate-500">Odděleno od svahu (lze zařadit např. do skupiny Chata)</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 ${unassignedNonSkiers.map(p => `
                   <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2 shadow-xs">
                     <div class="min-w-0">
                       <div class="font-bold text-slate-900 text-sm truncate">${esc(p.name)}</div>
-                      <div class="flex flex-wrap items-center gap-1.5 mt-1">${roleBadge(p.role)} ${gearBadge(p.gear, p.skill)}</div>
+                      <div class="flex flex-wrap items-center gap-1 mt-1">${roleBadge(p.role)} ${gearBadge(p, false)}</div>
                     </div>
                     <select onchange="assignTeam('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-700 max-w-[130px]">
                       <option value="">Zařadit...</option>
@@ -761,6 +785,11 @@
               ${teams.map(t => {
                 const members = people.filter(p => p.teamId === t.id);
                 const c = TEAM_COLORS[t.color] || TEAM_COLORS.blue;
+
+                // Živý součet aktuálně na lyžích a na snowboardu
+                const skiCount = members.filter(p => getCurrentGear(p) === 'lyze').length;
+                const snbCount = members.filter(p => getCurrentGear(p) === 'snb').length;
+
                 return `
                   <div class="bg-white rounded-2xl border border-slate-200 border-t-4 ${c.border} shadow-xs overflow-hidden flex flex-col">
                     <div class="p-4 border-b border-slate-100 ${c.bg}">
@@ -770,12 +799,15 @@
                             <span class="w-3 h-3 rounded-full ${c.dot} shrink-0"></span>
                             <h3 class="font-extrabold text-lg text-slate-900">${esc(t.name)}</h3>
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${c.badge}">${members.length} lidí</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/90 text-slate-800 border border-slate-200/80 shadow-2xs">
+                              🎿 ${skiCount} • 🏂 ${snbCount}
+                            </span>
                           </div>
-                          <div class="text-xs font-semibold text-slate-600 mt-1">
-                            Vedoucí: <span class="text-slate-900">${esc(t.leader || 'Nepřiřazen')}</span>
+                          <div class="text-xs font-semibold text-slate-600 mt-1.5">
+                            Dospělák: <span class="text-slate-900">${esc(t.leader || 'Nepřiřazen')}</span>
                           </div>
                         </div>
-                        <div class="flex items-center gap-1">
+                        <div class="flex items-center gap-1 shrink-0">
                           <button onclick="openTeamModal('${t.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-white/80 hover:text-slate-800" title="Upravit">
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                           </button>
@@ -800,18 +832,67 @@
                     <div class="p-3 space-y-2 flex-1">
                       ${members.length === 0 ? `
                         <p class="text-xs text-slate-400 text-center py-6">V družstvu zatím nikdo není.</p>
-                      ` : members.map(p => `
-                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200/80 bg-white">
-                          <div class="min-w-0">
-                            <div class="font-bold text-sm text-slate-900 truncate">${esc(p.name)}</div>
-                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">${roleBadge(p.role)} ${gearBadge(p.gear, p.skill)}</div>
+                      ` : members.map(p => {
+                        const isBoth = p.gear === 'oboje';
+                        const activeG = getCurrentGear(p);
+                        const activeSkillText = activeG === 'snb'
+                          ? getSkillLabel(p.skillSnb || p.skill)
+                          : getSkillLabel(p.skillLyze || p.skill);
+
+                        return `
+                          <div class="flex flex-col gap-2 p-2.5 rounded-xl border border-slate-200/80 bg-white">
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                  <span class="font-bold text-sm text-slate-900 truncate">${esc(p.name)}</span>
+                                  ${roleBadge(p.role)}
+                                </div>
+                                ${!isBoth ? `
+                                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${gearBadge(p, true)}
+                                  </div>
+                                ` : `
+                                  <div class="flex items-center gap-2 flex-wrap mt-1.5">
+                                    <!-- Rychlý jednoklikací přepínač [Lyže | SNB] -->
+                                    <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                                      <button
+                                        onclick="setActiveGear('${p.id}', 'lyze')"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition ${
+                                          activeG === 'lyze'
+                                            ? 'bg-sky-600 text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                        }">
+                                        🎿 Lyže
+                                      </button>
+                                      <button
+                                        onclick="setActiveGear('${p.id}', 'snb')"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition ${
+                                          activeG === 'snb'
+                                            ? 'bg-indigo-600 text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                        }">
+                                        🏂 SNB
+                                      </button>
+                                    </div>
+                                    ${activeSkillText ? `
+                                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                                        activeG === 'snb' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200' : 'bg-sky-50 text-sky-800 border border-sky-200'
+                                      }">
+                                        ${activeSkillText}
+                                      </span>
+                                    ` : ''}
+                                  </div>
+                                `}
+                              </div>
+
+                              <select onchange="assignTeam('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-600 max-w-[120px] shrink-0 self-start">
+                                <option value="">Odebrat</option>
+                                ${teams.map(opt => `<option value="${opt.id}" ${opt.id === t.id ? 'selected' : ''}>${esc(opt.name)}</option>`).join('')}
+                              </select>
+                            </div>
                           </div>
-                          <select onchange="assignTeam('${p.id}', this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-slate-600 max-w-[130px] shrink-0">
-                            <option value="">Odebrat</option>
-                            ${teams.map(opt => `<option value="${opt.id}" ${opt.id === t.id ? 'selected' : ''}>${esc(opt.name)}</option>`).join('')}
-                          </select>
-                        </div>
-                      `).join('')}
+                        `;
+                      }).join('')}
                     </div>
                   </div>
                 `;
@@ -861,7 +942,6 @@
             </button>
           </div>
 
-          <!-- Filtry stavu -->
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             ${[
               ['all',     `Vše (${counts.all})`],
@@ -908,7 +988,6 @@
                         </div>
                       </div>
 
-                      <!-- Půjčené položky -->
                       <div class="flex flex-wrap gap-1.5 mt-3">
                         ${items.length === 0
                           ? `<span class="text-xs text-slate-400">Bez vybraného vybavení</span>`
@@ -977,7 +1056,6 @@
               <button onclick="openDayModal()" class="mt-3 px-4 py-2 rounded-xl bg-alpine-600 text-white font-bold text-sm">+ Přidat první den</button>
             </div>
           ` : `
-            <!-- Přepínač dnů -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               ${days.map(d => {
                 const isSel = d.id === activeDay?.id;
@@ -996,7 +1074,6 @@
               }).join('')}
             </div>
 
-            <!-- Časové bloky vybraného dne -->
             ${blocks.length === 0 ? `
               <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
                 <p class="text-slate-500 font-medium">Pro den „${esc(activeDay?.name)}“ zatím nejsou žádné bloky.</p>
@@ -1032,7 +1109,7 @@
                         </div>
                       </div>
                       ${b.note ? `<p class="text-xs text-slate-600 mt-1.5">${esc(b.note)}</p>` : ''}
-                      ${b.leader ? `<div class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-alpine-700 bg-alpine-50 px-2.5 py-0.5 rounded-lg">Vedoucí: ${esc(b.leader)}</div>` : ''}
+                      ${b.leader ? `<div class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-alpine-700 bg-alpine-50 px-2.5 py-0.5 rounded-lg">Dospělák: ${esc(b.leader)}</div>` : ''}
                     </div>
                   </div>
                 `).join('')}
@@ -1059,7 +1136,6 @@
         zaloha: { label: 'Záloha',  cls: 'bg-amber-100 text-amber-800' },
       };
 
-      // Seskupení příběhové osy podle dnů
       const groupedDays = [];
       const dayIdx = {};
       timelineGames.forEach(g => {
@@ -1073,6 +1149,7 @@
 
       const filteredBacklog = backlogGames.filter(g => {
         if (state.gameCatFilter !== 'all' && g.category !== state.gameCatFilter) return false;
+        if (state.gameStatusFilter !== 'all' && g.status !== state.gameStatusFilter) return false;
         return true;
       });
 
@@ -1096,7 +1173,7 @@
             <button onclick="setGameView('timeline')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
               state.gameView === 'timeline' ? 'bg-alpine-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }">
-              Harmonogram her (${timelineGames.length})
+              Příběhová osa (${timelineGames.length})
             </button>
             <button onclick="setGameView('backlog')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
               state.gameView === 'backlog' ? 'bg-alpine-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
@@ -1108,7 +1185,7 @@
           ${state.gameView === 'timeline' ? `
             ${groupedDays.length === 0 ? `
               <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-                <p class="text-slate-500 font-medium">V příběhovém harmonogramu zatím nejsou žádné hry.</p>
+                <p class="text-slate-500 font-medium">V příběhové ose zatím nejsou žádné hry.</p>
                 <p class="text-xs text-slate-400 mt-1">Při přidání hry vyplňte pole „Den v harmonogramu“ (např. Den 1 – Sobota).</p>
               </div>
             ` : `
@@ -1128,7 +1205,6 @@
                           <div class="bg-white rounded-2xl border p-4 shadow-xs flex flex-col sm:flex-row gap-3 transition ${
                             isDone ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'
                           }">
-                            <!-- Levý pruh: číslo etapy, odehráno, šipky ▲/▼ -->
                             <div class="flex sm:flex-col items-center justify-between sm:justify-start gap-2 shrink-0 sm:w-14 border-b sm:border-b-0 sm:border-r border-slate-100 pb-2.5 sm:pb-0 sm:pr-3">
                               <div class="flex items-center gap-2 sm:flex-col">
                                 <span class="w-8 h-8 rounded-xl bg-alpine-50 text-alpine-700 font-extrabold text-sm flex items-center justify-center border border-alpine-200">
@@ -1146,7 +1222,6 @@
                               </div>
                             </div>
 
-                            <!-- Obsah hry -->
                             <div class="flex-1 min-w-0">
                               <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -1169,7 +1244,7 @@
 
                               <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                                 ${g.material ? `<span class="bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1 text-slate-700"><strong class="text-slate-900">Materiál:</strong> ${esc(g.material)}</span>` : ''}
-                                ${g.leader ? `<span class="bg-alpine-50 border border-alpine-100 rounded-lg px-2.5 py-1 text-alpine-800 font-semibold">Vedoucí: ${esc(g.leader)}</span>` : ''}
+                                ${g.leader ? `<span class="bg-alpine-50 border border-alpine-100 rounded-lg px-2.5 py-1 text-alpine-800 font-semibold">Dospělák: ${esc(g.leader)}</span>` : ''}
                               </div>
                             </div>
                           </div>
@@ -1182,19 +1257,26 @@
             `}
           ` : `
             <!-- Zásobník her -->
-            <div class="flex flex-wrap items-center gap-2">
-              ${[
-                ['all', 'Vše'],
-                ['zaloha', 'Záloha'],
-                ['dovnit', 'Dovnitř'],
-                ['ven', 'Ven'],
-                ['vecer', 'Večer'],
-                ['etapa', 'Etapa'],
-              ].map(([k, lbl]) => `
-                <button onclick="setGameCatFilter('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                  state.gameCatFilter === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }">${lbl}</button>
-              `).join('')}
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[
+                  ['all', 'Vše'],
+                  ['zaloha', 'Záloha'],
+                  ['dovnit', 'Dovnitř'],
+                  ['ven', 'Ven'],
+                  ['vecer', 'Večer'],
+                  ['etapa', 'Etapa'],
+                ].map(([k, lbl]) => `
+                  <button onclick="setGameCatFilter('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    state.gameCatFilter === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }">${lbl}</button>
+                `).join('')}
+              </div>
+              <select onchange="setGameStatusFilter(this.value)" class="text-xs font-bold bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700">
+                <option value="all" ${state.gameStatusFilter === 'all' ? 'selected' : ''}>Všechny stavy</option>
+                <option value="naplanovano" ${state.gameStatusFilter === 'naplanovano' ? 'selected' : ''}>V zásobě / Naplánováno</option>
+                <option value="odehrano" ${state.gameStatusFilter === 'odehrano' ? 'selected' : ''}>Odehráno</option>
+              </select>
             </div>
 
             ${filteredBacklog.length === 0 ? `
@@ -1205,11 +1287,15 @@
               <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 ${filteredBacklog.map(g => {
                   const cm = catMeta[g.category] || catMeta.zaloha;
+                  const isDone = g.status === 'odehrano';
                   return `
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col justify-between gap-3">
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} shadow-xs p-4 flex flex-col justify-between gap-3">
                       <div>
                         <div class="flex items-start justify-between gap-2">
-                          <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${cm.cls}">${cm.label}</span>
+                          <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${cm.cls}">${cm.label}</span>
+                            ${isDone ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800">Odehráno</span>` : ''}
+                          </div>
                           <div class="flex items-center gap-0.5 shrink-0">
                             <button onclick="openGameModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
                               <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -1225,7 +1311,7 @@
                       </div>
 
                       <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-slate-500 truncate">${g.leader ? esc(g.leader) : 'Bez vedoucího'}</span>
+                        <span class="text-xs font-semibold text-slate-500 truncate">${g.leader ? esc(g.leader) : 'Bez dospěláka'}</span>
                         <button onclick="openGameModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-alpine-50 hover:bg-alpine-100 text-alpine-700 font-bold text-xs transition">
                           Zařadit do dne →
                         </button>
@@ -1241,12 +1327,13 @@
     }
 
     // =======================================================================
-    // 6. SEKCE: LIDÉ (CENTRÁLNÍ SEZNAM A HROMADNÝ IMPORT)
+    // 6. SEKCE: LIDÉ (CENTRÁLNÍ SEZNAM A CHYTRÝ HROMADNÝ IMPORT)
     // =======================================================================
     function renderLide() {
       const people = getPeople();
       const filtered = people.filter(p => {
-        if (state.peopleRoleFilter !== 'all' && p.role !== state.peopleRoleFilter) return false;
+        if (state.peopleRoleFilter === 'dite' && isAdult(p.role)) return false;
+        if (state.peopleRoleFilter === 'dospelak' && !isAdult(p.role)) return false;
         if (state.peopleGearFilter !== 'all' && p.gear !== state.peopleGearFilter) return false;
         if (state.peopleSearch.trim()) {
           const q = state.peopleSearch.trim().toLowerCase();
@@ -1255,8 +1342,8 @@
         return true;
       });
 
-      const kidsCount = people.filter(p => p.role === 'dite').length;
-      const leadersCount = people.filter(p => p.role === 'vedouci').length;
+      const kidsCount = people.filter(p => !isAdult(p.role)).length;
+      const adultsCount = people.filter(p => isAdult(p.role)).length;
 
       return `
         <div class="space-y-5">
@@ -1265,7 +1352,7 @@
               <h2 class="text-2xl font-extrabold text-slate-900">Lidé (${people.length})</h2>
               <p class="text-sm text-slate-500">
                 Dětí: <strong class="text-slate-800">${kidsCount}</strong> •
-                Vedoucích: <strong class="text-slate-800">${leadersCount}</strong> •
+                Dospěláků: <strong class="text-slate-800">${adultsCount}</strong> •
                 Sdílený seznam pro všechny sekce
               </p>
             </div>
@@ -1297,12 +1384,13 @@
               <select onchange="setPeopleRoleFilter(this.value)" class="flex-1 sm:flex-none text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700">
                 <option value="all" ${state.peopleRoleFilter === 'all' ? 'selected' : ''}>Všechny role</option>
                 <option value="dite" ${state.peopleRoleFilter === 'dite' ? 'selected' : ''}>Děti</option>
-                <option value="vedouci" ${state.peopleRoleFilter === 'vedouci' ? 'selected' : ''}>Vedoucí</option>
+                <option value="dospelak" ${state.peopleRoleFilter === 'dospelak' ? 'selected' : ''}>Dospěláci</option>
               </select>
               <select onchange="setPeopleGearFilter(this.value)" class="flex-1 sm:flex-none text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700">
                 <option value="all" ${state.peopleGearFilter === 'all' ? 'selected' : ''}>Všechno vybavení</option>
                 <option value="lyze" ${state.peopleGearFilter === 'lyze' ? 'selected' : ''}>Lyže</option>
-                <option value="snb" ${state.peopleGearFilter === 'snb' ? 'selected' : ''}>Snowboard</option>
+                <option value="snb" ${state.peopleGearFilter === 'snb' ? 'selected' : ''}>SNB</option>
+                <option value="oboje" ${state.peopleGearFilter === 'oboje' ? 'selected' : ''}>Oboje (Lyže + SNB)</option>
                 <option value="nelyzar" ${state.peopleGearFilter === 'nelyzar' ? 'selected' : ''}>Nejde na svah</option>
               </select>
             </div>
@@ -1321,7 +1409,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="font-bold text-slate-900 text-sm sm:text-base">${esc(p.name)}</span>
                       ${roleBadge(p.role)}
-                      ${gearBadge(p.gear, p.skill)}
+                      ${gearBadge(p, true)}
                     </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
@@ -1347,7 +1435,7 @@
       openModal('Kód akce (Sdílení)', `
         <form onsubmit="saveTripCode(event)" class="space-y-4">
           <p class="text-xs text-slate-600 leading-relaxed">
-            Všichni vedoucí se stejným kódem akce vidí a upravují stejná data v reálném čase.
+            Všichni dospěláci se stejným kódem akce vidí a upravují stejná data v reálném čase.
           </p>
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kód akce</label>
@@ -1444,7 +1532,7 @@
         <form onsubmit="saveTeam(event, '${id || ''}')" class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Název družstva</label>
-            <input id="t-name" type="text" required placeholder="např. Lyže pokročilí, SNB začátečníci" value="${esc(t?.name || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+            <input id="t-name" type="text" required placeholder="např. Červené družstvo, Začátečníci" value="${esc(t?.name || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Barva družstva</label>
@@ -1461,7 +1549,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Vedoucí družstva</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Přiřazený dospělák</label>
             <input id="t-leader" type="text" placeholder="např. Kuba, Terka" value="${esc(t?.leader || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div>
@@ -1507,6 +1595,10 @@
 
     window.assignTeam = async function(personId, teamId) {
       await dbUpdate('hory_people', 'people', personId, { teamId: teamId || null });
+    };
+
+    window.setActiveGear = async function(personId, activeGear) {
+      await dbUpdate('hory_people', 'people', personId, { activeGear });
     };
 
     window.updateTeamStatus = async function(teamId, status) {
@@ -1645,7 +1737,7 @@
             <input id="s-title" type="text" required placeholder="např. Dopolední svah, Oběd, Večerní program" value="${esc(b?.title || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Vedoucí</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Odpovědný dospělák</label>
             <input id="s-leader" type="text" placeholder="např. Kuba, všichni" value="${esc(b?.leader || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div>
@@ -1688,6 +1780,7 @@
     // =======================================================================
     window.setGameView = function(v) { state.gameView = v; renderApp(); };
     window.setGameCatFilter = function(v) { state.gameCatFilter = v; renderApp(); };
+    window.setGameStatusFilter = function(v) { state.gameStatusFilter = v; renderApp(); };
 
     window.openGameModal = function(id = null) {
       const g = id ? state.games.find(x => x.id === id) : null;
@@ -1735,7 +1828,7 @@
             <textarea id="g-rules" rows="3" placeholder="Stručný popis průběhu hry..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">${esc(g?.rules || '')}</textarea>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Autor / Vedoucí</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Odpovědný dospělák</label>
             <input id="g-leader" type="text" placeholder="např. Terka" value="${esc(g?.leader || '')}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Uložit hru</button>
@@ -1801,9 +1894,22 @@
     window.setPeopleRoleFilter = function(v) { state.peopleRoleFilter = v; renderApp(); };
     window.setPeopleGearFilter = function(v) { state.peopleGearFilter = v; renderApp(); };
 
+    function skillOptionsHtml(selected) {
+      return `
+        <option value="neumi" ${selected === 'neumi' ? 'selected' : ''}>Neumí</option>
+        <option value="stalo" ${selected === 'stalo' ? 'selected' : ''}>Už na tom stálo</option>
+        <option value="umi" ${(!selected || selected === 'umi') ? 'selected' : ''}>Umí</option>
+      `;
+    }
+
     window.openPersonModal = function(id = null) {
       const p = id ? state.people.find(x => x.id === id) : null;
-      const isNonSkier = p?.gear === 'nelyzar';
+      const roleVal = p && isAdult(p.role) ? 'dospelak' : 'dite';
+      const gearVal = p?.gear || 'lyze';
+      const skLyze = p?.skillLyze || p?.skill || 'umi';
+      const skSnb = p?.skillSnb || p?.skill || 'neumi';
+      const activeG = p?.activeGear || 'lyze';
+
       openModal(p ? 'Upravit osobu' : 'Přidat osobu', `
         <form onsubmit="savePerson(event, '${id || ''}')" class="space-y-4">
           <div>
@@ -1814,48 +1920,98 @@
             <div>
               <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Role</label>
               <select id="p-role" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
-                <option value="dite" ${(!p || p.role === 'dite') ? 'selected' : ''}>Dítě</option>
-                <option value="vedouci" ${p?.role === 'vedouci' ? 'selected' : ''}>Vedoucí</option>
+                <option value="dite" ${roleVal === 'dite' ? 'selected' : ''}>Dítě</option>
+                <option value="dospelak" ${roleVal === 'dospelak' ? 'selected' : ''}>Dospělák</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Vybavení</label>
-              <select id="p-gear" onchange="toggleSkillField(this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
-                <option value="lyze" ${(!p || p.gear === 'lyze') ? 'selected' : ''}>Lyže</option>
-                <option value="snb" ${p?.gear === 'snb' ? 'selected' : ''}>SNB</option>
-                <option value="nelyzar" ${p?.gear === 'nelyzar' ? 'selected' : ''}>Nejde na svah</option>
+              <select id="p-gear" onchange="updatePersonGearFields(this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
+                <option value="lyze" ${gearVal === 'lyze' ? 'selected' : ''}>Lyže</option>
+                <option value="snb" ${gearVal === 'snb' ? 'selected' : ''}>SNB</option>
+                <option value="oboje" ${gearVal === 'oboje' ? 'selected' : ''}>Oboje (Lyže + SNB)</option>
+                <option value="nelyzar" ${gearVal === 'nelyzar' ? 'selected' : ''}>Nejde na svah</option>
               </select>
             </div>
           </div>
-          <div id="p-skill-wrap" class="${isNonSkier ? 'hidden' : ''}">
+
+          <!-- Úroveň pro jedno vybavení (Lyže nebo SNB) -->
+          <div id="p-single-skill-wrap" class="${(gearVal === 'lyze' || gearVal === 'snb') ? '' : 'hidden'}">
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Úroveň dovedností</label>
             <select id="p-skill" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
-              <option value="zacatecnik" ${p?.skill === 'zacatecnik' ? 'selected' : ''}>Začátečník</option>
-              <option value="mirne" ${p?.skill === 'mirne' ? 'selected' : ''}>Mírně pokročilý</option>
-              <option value="pokrocily" ${(!p || p.skill === 'pokrocily') ? 'selected' : ''}>Pokročilý</option>
-              <option value="expert" ${p?.skill === 'expert' ? 'selected' : ''}>Expert</option>
+              ${skillOptionsHtml(gearVal === 'snb' ? skSnb : skLyze)}
             </select>
           </div>
+
+          <!-- Dvě úrovně + aktuální vybavení pro volbu 'Oboje' -->
+          <div id="p-both-skill-wrap" class="${gearVal === 'oboje' ? '' : 'hidden'} space-y-3 bg-violet-50/70 border border-violet-200 rounded-2xl p-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-sky-800 uppercase mb-1">🎿 Úroveň – Lyže</label>
+                <select id="p-skill-lyze" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
+                  ${skillOptionsHtml(skLyze)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-indigo-800 uppercase mb-1">🏂 Úroveň – SNB</label>
+                <select id="p-skill-snb" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
+                  ${skillOptionsHtml(skSnb)}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Na čem je zrovna teď?</label>
+              <select id="p-active-gear" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+                <option value="lyze" ${activeG === 'lyze' ? 'selected' : ''}>🎿 Lyže</option>
+                <option value="snb" ${activeG === 'snb' ? 'selected' : ''}>🏂 Snowboard (SNB)</option>
+              </select>
+            </div>
+          </div>
+
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Uložit osobu</button>
         </form>
       `);
     };
 
-    window.toggleSkillField = function(gearVal) {
-      const wrap = document.getElementById('p-skill-wrap');
-      if (wrap) wrap.classList.toggle('hidden', gearVal === 'nelyzar');
+    window.updatePersonGearFields = function(gearVal) {
+      const singleWrap = document.getElementById('p-single-skill-wrap');
+      const bothWrap = document.getElementById('p-both-skill-wrap');
+      if (singleWrap) singleWrap.classList.toggle('hidden', gearVal !== 'lyze' && gearVal !== 'snb');
+      if (bothWrap) bothWrap.classList.toggle('hidden', gearVal !== 'oboje');
     };
 
     window.savePerson = async function(e, id) {
       e.preventDefault();
       const gear = document.getElementById('p-gear').value;
-      const skill = gear === 'nelyzar' ? 'nejezdi' : document.getElementById('p-skill').value;
+      let skill = null;
+      let skillLyze = null;
+      let skillSnb = null;
+      let activeGear = null;
+
+      if (gear === 'lyze') {
+        skill = document.getElementById('p-skill').value;
+        skillLyze = skill;
+        activeGear = 'lyze';
+      } else if (gear === 'snb') {
+        skill = document.getElementById('p-skill').value;
+        skillSnb = skill;
+        activeGear = 'snb';
+      } else if (gear === 'oboje') {
+        skillLyze = document.getElementById('p-skill-lyze').value;
+        skillSnb = document.getElementById('p-skill-snb').value;
+        activeGear = document.getElementById('p-active-gear').value;
+        skill = activeGear === 'snb' ? skillSnb : skillLyze;
+      }
+
       const data = {
         tripCode: state.tripCode,
         name: document.getElementById('p-name').value.trim(),
         role: document.getElementById('p-role').value,
         gear,
         skill,
+        skillLyze,
+        skillSnb,
+        activeGear,
       };
       if (id) await dbUpdate('hory_people', 'people', id, data);
       else await dbAdd('hory_people', 'people', { ...data, vehicleId: null, teamId: null, checkedIn: false });
@@ -1876,19 +2032,19 @@
             <div><code>Jméno, Vybavení, Úroveň, Role</code></div>
             <div class="text-alpine-700 pt-1">
               <strong>Příklady:</strong><br/>
-              Honza Novák, Lyže, Pokročilý, Dítě<br/>
-              Eva Malá, SNB, Začátečník<br/>
-              Petr Dvořák, Nejde na svah<br/>
-              Marek Král, Lyže, Expert, Vedoucí
+              Honza Novák, Lyže, Umí, Dítě<br/>
+              Eva Malá, SNB, Už na tom stálo<br/>
+              Lukáš Král, Oboje, Umí, Dospělák<br/>
+              Petr Dvořák, Nejde na svah
             </div>
           </div>
-          <textarea id="bulk-names" rows="6" required placeholder="Honza Novák, Lyže, Pokročilý&#10;Eva Malá, SNB, Začátečník&#10;Petr Dvořák, Nejde na svah" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono"></textarea>
+          <textarea id="bulk-names" rows="6" required placeholder="Honza Novák, Lyže, Umí&#10;Eva Malá, SNB, Už na tom stálo&#10;Lukáš Král, Oboje, Umí, Dospělák&#10;Petr Dvořák, Nejde na svah" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono"></textarea>
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Výchozí role</label>
               <select id="bulk-role" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
                 <option value="dite">Dítě</option>
-                <option value="vedouci">Vedoucí</option>
+                <option value="dospelak">Dospělák</option>
               </select>
             </div>
             <div>
@@ -1896,16 +2052,16 @@
               <select id="bulk-gear" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
                 <option value="lyze">Lyže</option>
                 <option value="snb">SNB</option>
+                <option value="oboje">Oboje</option>
                 <option value="nelyzar">Nejde na svah</option>
               </select>
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Výchozí úroveň</label>
               <select id="bulk-skill" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white">
-                <option value="zacatecnik">Začátečník</option>
-                <option value="mirne">Mírně pokr.</option>
-                <option value="pokrocily" selected>Pokročilý</option>
-                <option value="expert">Expert</option>
+                <option value="neumi">Neumí</option>
+                <option value="stalo">Už na tom stálo</option>
+                <option value="umi" selected>Umí</option>
               </select>
             </div>
           </div>
@@ -1923,20 +2079,24 @@
 
       for (let i = 1; i < parts.length; i++) {
         const token = parts[i].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        if (token.includes('vedouc') || token === 'v') { role = 'vedouci'; continue; }
+        if (token.includes('dospel') || token.includes('vedouc') || token === 'v') { role = 'dospelak'; continue; }
         if (token.includes('dit') || token === 'd') { role = 'dite'; continue; }
+        if (token.includes('oboj')) { gear = 'oboje'; continue; }
         if (token.includes('snb') || token.includes('snow')) { gear = 'snb'; continue; }
         if (token.includes('lyz')) { gear = 'lyze'; continue; }
         if (token.includes('nejde') || token.includes('nejezd') || token.includes('nelyz') || token.includes('chata')) {
-          gear = 'nelyzar'; skill = 'nejezdi'; continue;
+          gear = 'nelyzar'; continue;
         }
-        if (token === '1' || token.includes('zacat')) { skill = 'zacatecnik'; continue; }
-        if (token === '2' || token.includes('mirn')) { skill = 'mirne'; continue; }
-        if (token === '3' || token.includes('pokroc')) { skill = 'pokrocily'; continue; }
-        if (token === '4' || token.includes('expert') || token.includes('prof')) { skill = 'expert'; continue; }
+        if (token.includes('neum') || token.includes('zacat') || token === '1') { skill = 'neumi'; continue; }
+        if (token.includes('stal') || token.includes('mirn') || token === '2') { skill = 'stalo'; continue; }
+        if (token === 'umi' || token.includes('umi') || token.includes('pokroc') || token.includes('expert') || token === '3') { skill = 'umi'; continue; }
       }
-      if (gear === 'nelyzar') skill = 'nejezdi';
-      return { name, role, gear, skill };
+
+      const activeGear = gear === 'snb' ? 'snb' : gear === 'nelyzar' ? null : 'lyze';
+      const skillLyze = (gear === 'lyze' || gear === 'oboje') ? skill : null;
+      const skillSnb = (gear === 'snb' || gear === 'oboje') ? skill : null;
+
+      return { name, role, gear, skill: gear === 'nelyzar' ? null : skill, skillLyze, skillSnb, activeGear };
     }
 
     window.saveBulkPeople = async function(e) {
@@ -1995,32 +2155,31 @@
       const tc = state.tripCode;
       showToast('Načítám ukázková data...');
 
-      // 1. Vozidla (2 skibusy + 1 auto)
+      // 1. Vozidla
       const v1 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Skibus 1', capacity: 8, note: 'Odjezd od chaty 8:15, lyže do zadního boxu', order: 1 });
-      const v2 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Skibus 2', capacity: 8, note: 'Odjezd 8:20, bere snowboardisty', order: 2 });
+      const v2 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Skibus 2', capacity: 8, note: 'Odjezd 8:20, bere i snowboardy', order: 2 });
       const v3 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Auto – Honza', capacity: 5, note: 'Řídí Honza, střešní box na 4 páry lyží', order: 3 });
 
-      // 2. Družstva (3 barevná družstva)
-      const t1 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Lyže pokročilí', color: 'red', leader: 'Kuba', status: 'Jsme na červené, ve 12:00 sraz u bufetu', order: 1 });
-      const t2 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'SNB začátečníci', color: 'purple', leader: 'Terka', status: 'Trénujeme oblouky u dětské pomy', order: 2 });
-      const t3 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Lyže začátečníci', color: 'blue', leader: 'Honza', status: 'Modrá sjezdovka, všechno v pohodě', order: 3 });
+      // 2. Družstva (včetně namíchaného družstva)
+      const t1 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Červení (Mix – Umí)', color: 'red', leader: 'Kuba', status: 'Jsme na červené, ve 12:00 sraz u bufetu', order: 1 });
+      const t2 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Fialoví (SNB)', color: 'purple', leader: 'Terka', status: 'Trénujeme oblouky u dětské pomy', order: 2 });
+      const t3 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Modří (Lyže začátek)', color: 'blue', leader: 'Honza', status: 'Modrá sjezdovka, všechno v pohodě', order: 3 });
 
-      // 3. Lidé (14 osob: vedoucí, děti, lyže, SNB, 2 nejdou na svah)
+      // 3. Lidé (Dospěláci, děti, Oboje, Nejde na svah)
       const demoPeople = [
-        { name: 'Kuba Dvořák',      role: 'vedouci', gear: 'lyze',    skill: 'expert',     vehicleId: v1.id, teamId: t1.id, checkedIn: true },
-        { name: 'Terka Novotná',    role: 'vedouci', gear: 'snb',     skill: 'pokrocily',  vehicleId: v2.id, teamId: t2.id, checkedIn: true },
-        { name: 'Honza Král',       role: 'vedouci', gear: 'lyze',    skill: 'pokrocily',  vehicleId: v3.id, teamId: t3.id, checkedIn: true },
-        { name: 'Míša Veselá',      role: 'vedouci', gear: 'nelyzar', skill: 'nejezdi',    vehicleId: null,  teamId: null,  checkedIn: false },
-        { name: 'Matěj Novák',      role: 'dite',    gear: 'lyze',    skill: 'pokrocily',  vehicleId: v1.id, teamId: t1.id, checkedIn: true },
-        { name: 'Eliška Svobodová', role: 'dite',    gear: 'lyze',    skill: 'expert',     vehicleId: v1.id, teamId: t1.id, checkedIn: true },
-        { name: 'Lukáš Marek',      role: 'dite',    gear: 'lyze',    skill: 'pokrocily',  vehicleId: v1.id, teamId: t1.id, checkedIn: false },
-        { name: 'Tomáš Černý',      role: 'dite',    gear: 'snb',     skill: 'zacatecnik', vehicleId: v2.id, teamId: t2.id, checkedIn: true },
-        { name: 'Anička Procházková', role: 'dite',  gear: 'snb',     skill: 'mirne',      vehicleId: v2.id, teamId: t2.id, checkedIn: false },
-        { name: 'Ondřej Beneš',     role: 'dite',    gear: 'snb',     skill: 'zacatecnik', vehicleId: v2.id, teamId: t2.id, checkedIn: true },
-        { name: 'Filip Kučera',     role: 'dite',    gear: 'lyze',    skill: 'zacatecnik', vehicleId: v3.id, teamId: t3.id, checkedIn: true },
-        { name: 'Bára Horáková',    role: 'dite',    gear: 'lyze',    skill: 'mirne',      vehicleId: v3.id, teamId: t3.id, checkedIn: false },
-        { name: 'Vojta Malý',       role: 'dite',    gear: 'nelyzar', skill: 'nejezdi',    vehicleId: null,  teamId: null,  checkedIn: false },
-        { name: 'Klára Fialová',    role: 'dite',    gear: 'lyze',    skill: 'mirne',      vehicleId: null,  teamId: null,  checkedIn: false },
+        { name: 'Kuba Dvořák',       role: 'dospelak', gear: 'oboje',   skill: 'umi',   skillLyze: 'umi',   skillSnb: 'stalo', activeGear: 'lyze', vehicleId: v1.id, teamId: t1.id, checkedIn: true },
+        { name: 'Terka Novotná',     role: 'dospelak', gear: 'snb',     skill: 'umi',   skillLyze: null,    skillSnb: 'umi',   activeGear: 'snb',  vehicleId: v2.id, teamId: t2.id, checkedIn: true },
+        { name: 'Honza Král',        role: 'dospelak', gear: 'lyze',    skill: 'umi',   skillLyze: 'umi',   skillSnb: null,    activeGear: 'lyze', vehicleId: v3.id, teamId: t3.id, checkedIn: true },
+        { name: 'Míša Veselá',       role: 'dospelak', gear: 'nelyzar', skill: null,    skillLyze: null,    skillSnb: null,    activeGear: null,   vehicleId: null,  teamId: null,  checkedIn: false },
+        { name: 'Matěj Novák',       role: 'dite',     gear: 'oboje',   skill: 'umi',   skillLyze: 'umi',   skillSnb: 'neumi', activeGear: 'lyze', vehicleId: v1.id, teamId: t1.id, checkedIn: true },
+        { name: 'Eliška Svobodová',  role: 'dite',     gear: 'oboje',   skill: 'stalo', skillLyze: 'umi',   skillSnb: 'stalo', activeGear: 'snb',  vehicleId: v1.id, teamId: t1.id, checkedIn: true },
+        { name: 'Lukáš Marek',       role: 'dite',     gear: 'lyze',    skill: 'umi',   skillLyze: 'umi',   skillSnb: null,    activeGear: 'lyze', vehicleId: v1.id, teamId: t1.id, checkedIn: false },
+        { name: 'Tomáš Černý',       role: 'dite',     gear: 'snb',     skill: 'neumi', skillLyze: null,    skillSnb: 'neumi', activeGear: 'snb',  vehicleId: v2.id, teamId: t2.id, checkedIn: true },
+        { name: 'Anička Procházková',role: 'dite',     gear: 'snb',     skill: 'stalo', skillLyze: null,    skillSnb: 'stalo', activeGear: 'snb',  vehicleId: v2.id, teamId: t2.id, checkedIn: false },
+        { name: 'Filip Kučera',      role: 'dite',     gear: 'lyze',    skill: 'neumi', skillLyze: 'neumi', skillSnb: null,    activeGear: 'lyze', vehicleId: v3.id, teamId: t3.id, checkedIn: true },
+        { name: 'Bára Horáková',     role: 'dite',     gear: 'lyze',    skill: 'stalo', skillLyze: 'stalo', skillSnb: null,    activeGear: 'lyze', vehicleId: v3.id, teamId: t3.id, checkedIn: false },
+        { name: 'Vojta Malý',        role: 'dite',     gear: 'nelyzar', skill: null,    skillLyze: null,    skillSnb: null,    activeGear: null,   vehicleId: null,  teamId: null,  checkedIn: false },
+        { name: 'Klára Fialová',     role: 'dite',     gear: 'lyze',    skill: 'stalo', skillLyze: 'stalo', skillSnb: null,    activeGear: 'lyze', vehicleId: null,  teamId: null,  checkedIn: false },
       ];
 
       const createdPeople = [];
@@ -2035,36 +2194,26 @@
         items: ['snb', 'boty', 'helma'], status: 'pujceno', note: 'Boty vel. 40, set #12'
       });
       await dbAdd('hory_rentals', 'rentals', {
-        tripCode: tc, personId: createdPeople[10].id, personName: createdPeople[10].name,
+        tripCode: tc, personId: createdPeople[9].id, personName: createdPeople[9].name,
         items: ['lyze', 'boty', 'hulky', 'helma'], status: 'seridit', note: 'Potřeba dotáhnout vázání na 42 kg'
       });
-      await dbAdd('hory_rentals', 'rentals', {
-        tripCode: tc, personId: createdPeople[11].id, personName: createdPeople[11].name,
-        items: ['lyze', 'bryle'], status: 'vraceno', note: 'Vráceno v pořádku'
-      });
 
-      // 5. Harmonogram (3 dny)
+      // 5. Harmonogram
       const d1 = await dbAdd('hory_days', 'days', { tripCode: tc, name: 'Sobota – Příjezd', order: 1 });
       const d2 = await dbAdd('hory_days', 'days', { tripCode: tc, name: 'Neděle – Svah', order: 2 });
-      const d3 = await dbAdd('hory_days', 'days', { tripCode: tc, name: 'Pondělí – Výprava', order: 3 });
       state.selectedDayId = d2.id;
 
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d1.id, startTime: '15:00', endTime: '17:00', title: 'Příjezd a ubytování na chatě', leader: 'Všichni', note: 'Rozdělení pokojů a kontrola výbavy', done: true });
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d1.id, startTime: '18:30', endTime: '19:30', title: 'Večeře', leader: 'Kuchyně', note: '', done: true });
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d2.id, startTime: '07:30', endTime: '08:10', title: 'Snídaně', leader: 'Služba', note: 'Nezapomenout čaj do termosek', done: true });
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d2.id, startTime: '08:15', endTime: '12:00', title: 'Dopolední lyžování', leader: 'Vedoucí družstev', note: 'Odjezd skibusem 8:15', done: false });
+      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d1.id, startTime: '15:00', endTime: '17:00', title: 'Příjezd a ubytování na chatě', leader: 'Všichni', note: 'Kontrola výbavy', done: true });
+      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d2.id, startTime: '07:30', endTime: '08:10', title: 'Snídaně', leader: 'Služba', note: 'Čaj do termosek', done: true });
+      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d2.id, startTime: '08:15', endTime: '12:00', title: 'Dopolední lyžování', leader: 'Dospěláci na svahu', note: 'Odjezd skibusem 8:15', done: false });
       await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d2.id, startTime: '12:15', endTime: '13:30', title: 'Oběd a polední klid', leader: 'Všichni', note: '', done: false });
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d3.id, startTime: '09:00', endTime: '15:00', title: 'Celodenní svah + závody', leader: 'Kuba', note: 'Slalom od 13:30', done: false });
 
-      // 6. Program a hry (5 příběhových + 2 záložní)
+      // 6. Program a hry
       const demoGames = [
         { title: 'Otevření horské kroniky', dayName: 'Den 1 – Sobota', timeBlock: 'Večer 19:30', category: 'etapa', status: 'odehrano', order: 1, material: 'Kronika, svíčky, šátky', rules: 'Úvodní scénka a rozdělení do expedičních týmů.', leader: 'Kuba' },
         { title: 'Stavba základního tábora', dayName: 'Den 2 – Neděle', timeBlock: 'Odpoledne 16:00', category: 'ven', status: 'naplanovano', order: 2, material: 'Lopatky, provázky', rules: 'Týmy staví sněhový úkryt, navazuje na kroniku.', leader: 'Honza' },
-        { title: 'Šifra zmizelého průvodce', dayName: 'Den 2 – Neděle', timeBlock: 'Večer 19:30', category: 'vecer', status: 'naplanovano', order: 3, material: 'Zalaminované šifry, tužky', rules: 'Vyluštěním získají souřadnice na pondělní etapu.', leader: 'Terka' },
-        { title: 'Hledání ztracené mapy', dayName: 'Den 3 – Pondělí', timeBlock: 'Odpoledne 16:00', category: 'etapa', status: 'naplanovano', order: 4, material: '5 dílků mapy, buzoly', rules: 'Hra v lese kolem chaty podle azimutů.', leader: 'Kuba' },
-        { title: 'Horský kvíz: Cesta na vrchol', dayName: 'Den 3 – Pondělí', timeBlock: 'Večer 19:30', category: 'dovnit', status: 'naplanovano', order: 5, material: 'Papíry, prezentace', rules: 'Týmový kvíz o horách a bezpečnosti.', leader: 'Míša' },
+        { title: 'Šifra zmizelého průvodce', dayName: 'Den 2 – Neděle', timeBlock: 'Večer 19:30', category: 'vecer', status: 'naplanovano', order: 3, material: 'Zalaminované šifry, tužky', rules: 'Vyluštěním získají souřadnice na další etapu.', leader: 'Terka' },
         { title: 'Městečko Palermo', dayName: '', timeBlock: '', category: 'zaloha', status: 'naplanovano', order: 10, material: 'Kartičky rolí', rules: 'Klasika pro případ deště nebo sněhové bouře.', leader: 'Terka' },
-        { title: 'Pantomima a aktivity', dayName: '', timeBlock: '', category: 'dovnit', status: 'naplanovano', order: 11, material: 'Lístečky se slovy, stopky', rules: 'Rychlá výplň před večeří.', leader: 'Honza' },
       ];
       for (const g of demoGames) {
         await dbAdd('hory_games', 'games', { tripCode: tc, ...g });
