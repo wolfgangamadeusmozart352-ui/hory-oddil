@@ -49,11 +49,24 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in { animation: fadeIn 0.18s ease-out forwards; }
+
+    /* WhatsApp pozadí chatu */
+    .wa-bg {
+      background-color: #efeae2;
+      background-image: radial-gradient(rgba(11, 20, 26, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .wa-bg {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
 
     /* Tiskový režim (Offline záloha aut a družstev) */
     @media print {
@@ -73,7 +86,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col pb-20 md:pb-8 transition-colors duration-200">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col pb-20 md:pb-6 transition-colors duration-200">
 
   <!-- ===================================================================== -->
   <!-- PŘIHLAŠOVACÍ OBRAZOVKA (OVERLAY)                                      -->
@@ -86,12 +99,11 @@
         </div>
         <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Hory – Oddílový organizér</h1>
         <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Akce: <span id="login-trip-code" class="text-alpine-600 dark:text-alpine-400 font-extrabold">HORY2026</span>
+          Kód akce: <span id="login-trip-code" class="text-alpine-600 dark:text-alpine-400 font-extrabold">HORY2026</span>
           <button onclick="openTripCodeModal()" class="ml-1.5 underline hover:text-alpine-700">Změnit</button>
         </p>
       </div>
 
-      <!-- Přihlášení Dospělák / Admin -->
       <form onsubmit="handlePinLogin(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase mb-1.5">Vyberte svůj účet</label>
@@ -102,7 +114,7 @@
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase mb-1.5">4místný PIN</label>
           <input id="login-pin-input" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="••••" class="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl px-3.5 py-3 text-center text-xl tracking-[0.5em] font-extrabold focus:outline-none focus:ring-2 focus:ring-alpine-500" />
           <p id="login-default-hint" class="hidden text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 font-semibold text-center">
-            Výchozí účet: Honza (Admin), PIN: 1234
+            Výchozí účet: 🏂 Honza (Admin), PIN: 1234
           </p>
           <p id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 mt-1.5 font-bold text-center"></p>
         </div>
@@ -117,7 +129,6 @@
         <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
       </div>
 
-      <!-- Vstup jako Host -->
       <button onclick="loginAsGuest()" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 transition">
         <i data-lucide="eye" class="w-4 h-4"></i>
         Vstoupit jako Host (jen čtení)
@@ -146,18 +157,15 @@
 
       <!-- Pravá část: Uživatel + Dark Mode + Menu -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Přihlášený uživatel -->
-        <button onclick="openUserInfoModal()" id="header-user-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition">
-          <i data-lucide="user-circle" class="w-4 h-4 text-alpine-600 dark:text-alpine-400"></i>
-          <span id="header-user-name" class="max-w-[80px] sm:max-w-[120px] truncate">Host</span>
+        <button onclick="openUserInfoModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition">
+          <span id="header-user-avatar" class="text-base leading-none">👁️</span>
+          <span id="header-user-name" class="max-w-[90px] sm:max-w-[140px] truncate">Host</span>
         </button>
 
-        <!-- Přepínač Dark Mode -->
         <button onclick="toggleDarkMode()" title="Přepnout tmavý režim" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition">
           <i id="dark-mode-icon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
 
-        <!-- Menu -->
         <div class="relative">
           <button onclick="toggleHeaderMenu(event)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Menu">
             <i data-lucide="more-vertical" class="w-4 h-4"></i>
@@ -167,6 +175,10 @@
               <div class="text-[11px] font-semibold text-slate-400">Kód akce</div>
               <div id="menu-trip-code" class="text-sm font-extrabold text-alpine-600 dark:text-alpine-400">HORY2026</div>
             </div>
+            <button onclick="printOfflineBackup()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+              <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+              Tiskový přehled (Auta & Družstva)
+            </button>
             <button onclick="openTripCodeModal()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
               <i data-lucide="key-round" class="w-4 h-4 text-slate-500"></i>
               Změnit kód akce
@@ -227,7 +239,7 @@
     <div class="flex items-center justify-around h-16 px-1" id="mobile-nav"></div>
   </nav>
 
-  <!-- Mobilní vysouvací menu "Další" -->
+  <!-- Mobilní vysouvací menu "Více" -->
   <div id="mobile-more-sheet" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end justify-center no-print" onclick="if(event.target===this) closeMobileMore()">
     <div class="bg-white dark:bg-slate-900 w-full rounded-t-3xl p-5 pb-8 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-fade-in">
       <div class="flex items-center justify-between mb-2">
@@ -237,6 +249,33 @@
         </button>
       </div>
       <div id="mobile-more-items" class="grid grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LIGHTBOX PRO MAPU SJEZDOVEK                                           -->
+  <!-- ===================================================================== -->
+  <div id="map-lightbox" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex flex-col no-print">
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-900/90 border-b border-slate-800 text-white shrink-0">
+      <div class="font-extrabold text-sm sm:text-base flex items-center gap-2 truncate">
+        <i data-lucide="map" class="w-4 h-4 text-alpine-400 shrink-0"></i>
+        <span class="truncate">Mapa sjezdovek Herlíkovice – Bubákov</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="zoomMap(-0.25)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold">−</button>
+        <button onclick="resetMapZoom()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">100%</button>
+        <button onclick="zoomMap(0.25)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold">+</button>
+        <a id="lightbox-open-new" href="mapa.jpg" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-alpine-600 hover:bg-alpine-700 text-xs font-bold flex items-center gap-1">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Nové okno</span>
+        </a>
+        <button onclick="closeMapLightbox()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-white ml-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-4" onclick="if(event.target===this) closeMapLightbox()">
+      <img id="lightbox-img" src="mapa.jpg" alt="Mapa sjezdovek" class="max-w-full max-h-full object-contain transition-transform duration-150 origin-center rounded-lg shadow-2xl" />
     </div>
   </div>
 
@@ -261,14 +300,14 @@
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
   <!-- ===================================================================== -->
-  <!-- APLIKAČNÍ LOGIKA + FIREBASE v10 MODULAR SDK                           -->
+  <!-- APLIKAČNÍ LOGIKA + FIREBASE v11.0.2 MODULAR SDK                       -->
   <!-- ===================================================================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     // -----------------------------------------------------------------------
     // KONFIGURACE FIREBASE (PROJEKT hory-oddil)
@@ -285,17 +324,33 @@
     let db = null;
     let auth = null;
     let currentUser = null;
-    let isLocalMode = false;
+    let mapZoomScale = 1;
 
+    // 8 sekcí aplikace
     const ALL_TABS = [
-      { id: 'nastenka',    label: 'Nástěnka',    icon: 'message-square', guestAllowed: true },
-      { id: 'doprava',     label: 'Doprava',     icon: 'bus',            guestAllowed: true },
-      { id: 'druzstva',    label: 'Družstva',    icon: 'users',          guestAllowed: true },
-      { id: 'harmonogram', label: 'Harmonogram', icon: 'calendar-days',  guestAllowed: true },
-      { id: 'hry',         label: 'Hry',         icon: 'gamepad-2',      guestAllowed: false },
-      { id: 'pujcovna',    label: 'Půjčovna',    icon: 'backpack',       guestAllowed: false },
-      { id: 'lide',        label: 'Lidé',        icon: 'contact',        guestAllowed: false },
+      { id: 'nastenka',    label: 'Nástěnka',    icon: 'layout-dashboard', guestAllowed: true },
+      { id: 'chat',        label: 'Chat',        icon: 'message-circle',   guestAllowed: false },
+      { id: 'doprava',     label: 'Doprava',     icon: 'bus',              guestAllowed: true },
+      { id: 'druzstva',    label: 'Družstva',    icon: 'users',            guestAllowed: true },
+      { id: 'pujcovna',    label: 'Půjčovna',    icon: 'backpack',         guestAllowed: false },
+      { id: 'harmonogram', label: 'Harmonogram', icon: 'calendar-days',    guestAllowed: true },
+      { id: 'hry',         label: 'Hry',         icon: 'gamepad-2',        guestAllowed: true },
+      { id: 'lide',        label: 'Lidé',        icon: 'contact',          guestAllowed: true },
     ];
+
+    // Barvy pro účty a WhatsApp chat (vysoký kontrast v light i dark modu)
+    const ACCOUNT_COLORS = {
+      emerald: { label: 'Zelená',   bg: 'bg-emerald-500', name: 'text-emerald-700 dark:text-emerald-400', ring: 'ring-emerald-500' },
+      sky:     { label: 'Modrá',    bg: 'bg-sky-500',     name: 'text-sky-700 dark:text-sky-400',         ring: 'ring-sky-500' },
+      violet:  { label: 'Fialová',  bg: 'bg-violet-500',  name: 'text-violet-700 dark:text-violet-400',   ring: 'ring-violet-500' },
+      amber:   { label: 'Žlutá',    bg: 'bg-amber-500',   name: 'text-amber-700 dark:text-amber-400',     ring: 'ring-amber-500' },
+      rose:    { label: 'Červená',  bg: 'bg-rose-500',    name: 'text-rose-700 dark:text-rose-400',       ring: 'ring-rose-500' },
+      cyan:    { label: 'Tyrkys',   bg: 'bg-cyan-500',    name: 'text-cyan-700 dark:text-cyan-400',       ring: 'ring-cyan-500' },
+      orange:  { label: 'Oranžová', bg: 'bg-orange-500',  name: 'text-orange-700 dark:text-orange-400',   ring: 'ring-orange-500' },
+      pink:    { label: 'Růžová',   bg: 'bg-pink-500',    name: 'text-pink-700 dark:text-pink-400',       ring: 'ring-pink-500' },
+    };
+
+    const AVATAR_EMOJIS = ['🏂', '🎿', '🐻', '🏔️', '🦊', '🦅', '⚡', '☕', '🚑', '🧭', '🌲', '🔥'];
 
     const TEAM_COLORS = {
       blue:   { label: 'Modrá',     border: 'border-t-sky-500',     bg: 'bg-sky-50/70 dark:bg-sky-950/30',         badge: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200',         dot: 'bg-sky-500' },
@@ -337,23 +392,22 @@
     const state = {
       tripCode: localStorage.getItem('hory_trip_code') || 'HORY2026',
       activeTab: 'nastenka',
-      session: JSON.parse(localStorage.getItem('hory_session') || 'null'), // { id, name, role: 'admin'|'dospelak'|'host' }
+      session: JSON.parse(localStorage.getItem('hory_session') || 'null'), // { id, name, role: 'admin'|'adult'|'guest', color, avatar }
       darkMode: localStorage.getItem('hory_dark_mode') === 'true',
       lastSeenChatTs: Number(localStorage.getItem('hory_last_chat_ts') || '0'),
-      // Data z Firestore
+      // Kolekce z Firestore
       accounts: [],
-      board: null, // 1 dokument pro tripCode
+      board: null,
       todos: [],
-      messages: [],
+      chat: [],
       people: [],
       vehicles: [],
       teams: [],
       rentals: [],
-      days: [],
       schedule: [],
       games: [],
       // Lokální filtry UI
-      selectedDayId: null,
+      selectedDayName: null,
       rentalFilter: 'all',
       gameView: 'timeline',
       gameTagFilter: 'all',
@@ -361,23 +415,22 @@
       peopleSearch: '',
       peopleRoleFilter: 'all',
       peopleGearFilter: 'all',
-      chatImportantDraft: false,
+      chatImportant: false,
+      mapLoadError: false,
     };
 
     // -----------------------------------------------------------------------
     // OPRÁVNĚNÍ DLE ROLE
     // -----------------------------------------------------------------------
     const isAdmin = () => state.session?.role === 'admin';
-    const isAdultUser = () => state.session?.role === 'admin' || state.session?.role === 'dospelak';
-    const isHost = () => !state.session || state.session.role === 'host';
+    const isAdultUser = () => state.session?.role === 'admin' || state.session?.role === 'adult';
+    const isGuest = () => !state.session || state.session.role === 'guest';
 
     // -----------------------------------------------------------------------
     // DARK MODE
     // -----------------------------------------------------------------------
     function applyDarkMode() {
-      const html = document.documentElement;
-      if (state.darkMode) html.classList.add('dark');
-      else html.classList.remove('dark');
+      document.documentElement.classList.toggle('dark', state.darkMode);
       const icon = document.getElementById('dark-mode-icon');
       if (icon) {
         icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
@@ -392,7 +445,7 @@
     };
 
     // -----------------------------------------------------------------------
-    // DATOVÁ VRSTVA (FIRESTORE / LOKÁLNÍ FALLBACK)
+    // DATOVÁ VRSTVA (FIRESTORE)
     // -----------------------------------------------------------------------
     const colRef = (name) => collection(db, name);
     const docRef = (name, id) => doc(db, name, id);
@@ -407,44 +460,22 @@
       }
     }
 
-    async function dbAdd(colName, stateKey, data) {
-      if (isLocalMode) {
-        const id = 'loc_' + Math.random().toString(36).slice(2, 10);
-        state[stateKey].push({ id, ...data });
-        renderApp();
-        return { id };
-      }
+    async function dbAdd(colName, data) {
       if (!currentUser) return null;
       return await addDoc(colRef(colName), data);
     }
 
     async function dbSet(colName, id, data) {
-      if (isLocalMode) {
-        if (colName === 'hory_boards') state.board = { id, ...data };
-        renderApp();
-        return;
-      }
       if (!currentUser) return;
       await setDoc(docRef(colName, id), data, { merge: true });
     }
 
-    async function dbUpdate(colName, stateKey, id, data) {
-      if (isLocalMode) {
-        const idx = state[stateKey].findIndex(x => x.id === id);
-        if (idx >= 0) state[stateKey][idx] = { ...state[stateKey][idx], ...data };
-        renderApp();
-        return;
-      }
+    async function dbUpdate(colName, id, data) {
       if (!currentUser) return;
       await updateDoc(docRef(colName, id), data);
     }
 
-    async function dbDelete(colName, stateKey, id) {
-      if (isLocalMode) {
-        state[stateKey] = state[stateKey].filter(x => x.id !== id);
-        renderApp();
-        return;
-      }
+    async function dbDelete(colName, id) {
       if (!currentUser) return;
       await deleteDoc(docRef(colName, id));
     }
@@ -469,9 +500,8 @@
         subscribeAllCollections();
       } catch (err) {
         console.error('Chyba připojení k Firebase:', err);
-        isLocalMode = true;
-        setSyncStatus('error', 'Offline / Chyba Firebase');
-        showFirebaseError('Nepodařilo se připojit k Firebase. Zkontroluj Anonymous přihlášení a Rules ve Firestore.');
+        setSyncStatus('error', 'Chyba připojení');
+        showFirebaseError('Nepodařilo se připojit k Firebase. Zkontroluj Anonymous přihlášení a Firestore Rules.');
         renderLoginScreenIfNeeded();
         renderApp();
       }
@@ -483,32 +513,23 @@
       if (!dot || !label) return;
       label.textContent = text;
       dot.className = 'w-2 h-2 rounded-full ' + (
-        mode === 'live' ? 'bg-emerald-500 animate-pulse' :
-        mode === 'local' ? 'bg-amber-400' : 'bg-rose-500'
+        mode === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
       );
     }
 
     function subscribeAllCollections() {
-      const mapping = [
-        ['hory_accounts', 'accounts'],
-        ['hory_todos',    'todos'],
-        ['hory_messages', 'messages'],
-        ['hory_people',   'people'],
-        ['hory_vehicles', 'vehicles'],
-        ['hory_teams',    'teams'],
-        ['hory_rentals',  'rentals'],
-        ['hory_days',     'days'],
-        ['hory_schedule', 'schedule'],
-        ['hory_games',    'games'],
-      ];
+      const collections = ['accounts', 'todos', 'chat', 'people', 'vehicles', 'teams', 'rentals', 'schedule', 'games'];
 
-      mapping.forEach(([colName, stateKey]) => {
+      collections.forEach((colName) => {
         onSnapshot(
           colRef(colName),
           (snap) => {
-            state[stateKey] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            if (stateKey === 'accounts') renderLoginScreenIfNeeded();
-            if (stateKey === 'messages' && state.activeTab === 'nastenka' && isAdultUser()) {
+            state[colName] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (colName === 'accounts') {
+              syncSessionWithAccounts();
+              renderLoginScreenIfNeeded();
+            }
+            if (colName === 'chat' && state.activeTab === 'chat' && isAdultUser()) {
               markChatAsRead();
             }
             renderNavigation();
@@ -522,16 +543,33 @@
         );
       });
 
-      // Odběr nástěnky (boards)
+      // Odběr nástěnky (dokument v kolekci board má ID = tripCode)
       onSnapshot(
-        colRef('hory_boards'),
+        colRef('board'),
         (snap) => {
           const allBoards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          state.board = allBoards.find(b => b.id === state.tripCode || b.tripCode === state.tripCode) || null;
+          state.board = allBoards.find(b => b.id === state.tripCode) || null;
+          state.mapLoadError = false;
           renderApp();
         },
-        (err) => console.error('Chyba odběru nástěnky:', err)
+        (err) => console.error('Chyba odběru board:', err)
       );
+    }
+
+    function syncSessionWithAccounts() {
+      if (!state.session || state.session.role === 'guest') return;
+      const found = getTripAccounts().find(a => a.id === state.session.id);
+      if (found) {
+        state.session = {
+          id: found.id,
+          name: found.name,
+          role: found.role,
+          color: found.color || 'emerald',
+          avatar: found.avatar || '🏂',
+        };
+        localStorage.setItem('hory_session', JSON.stringify(state.session));
+        updateHeaderUserUI();
+      }
     }
 
     // -----------------------------------------------------------------------
@@ -560,11 +598,11 @@
       const accs = getTripAccounts();
 
       if (accs.length === 0) {
-        select.innerHTML = `<option value="__DEFAULT_ADMIN__">Honza (Admin)</option>`;
+        select.innerHTML = `<option value="__DEFAULT_ADMIN__">🏂 Honza (Admin)</option>`;
         hint.classList.remove('hidden');
       } else {
         select.innerHTML = accs.map(a =>
-          `<option value="${a.id}">${esc(a.name)} (${a.role === 'admin' ? 'Admin' : 'Dospělák'})</option>`
+          `<option value="${a.id}">${esc(a.avatar || '🏂')} ${esc(a.name)} (${a.role === 'admin' ? 'Admin' : 'Dospělák'})</option>`
         ).join('');
         hint.classList.add('hidden');
       }
@@ -584,11 +622,10 @@
           errEl.classList.remove('hidden');
           return;
         }
-        // Vytvoříme výchozí účet v databázi
-        const res = await dbAdd('hory_accounts', 'accounts', {
-          tripCode: state.tripCode, name: 'Honza', role: 'admin', pin: '1234'
+        const res = await dbAdd('accounts', {
+          tripCode: state.tripCode, name: 'Honza', role: 'admin', pin: '1234', color: 'emerald', avatar: '🏂'
         });
-        state.session = { id: res?.id || 'default', name: 'Honza', role: 'admin' };
+        state.session = { id: res?.id || 'default', name: 'Honza', role: 'admin', color: 'emerald', avatar: '🏂' };
       } else {
         const acc = getTripAccounts().find(a => a.id === accId);
         if (!acc || String(acc.pin) !== pin) {
@@ -596,7 +633,13 @@
           errEl.classList.remove('hidden');
           return;
         }
-        state.session = { id: acc.id, name: acc.name, role: acc.role };
+        state.session = {
+          id: acc.id,
+          name: acc.name,
+          role: acc.role,
+          color: acc.color || 'emerald',
+          avatar: acc.avatar || '🏂',
+        };
       }
 
       localStorage.setItem('hory_session', JSON.stringify(state.session));
@@ -609,16 +652,15 @@
     };
 
     window.loginAsGuest = function() {
-      state.session = { id: 'host', name: 'Host', role: 'host' };
+      state.session = { id: 'guest', name: 'Host', role: 'guest', color: 'slate', avatar: '👁️' };
       localStorage.setItem('hory_session', JSON.stringify(state.session));
       document.getElementById('login-screen').classList.add('hidden');
-      // Pokud byl na záložce zakázané pro hosta, přepni na nástěnku
       const curTab = ALL_TABS.find(t => t.id === state.activeTab);
       if (curTab && !curTab.guestAllowed) state.activeTab = 'nastenka';
       updateHeaderUserUI();
       renderNavigation();
       renderApp();
-      showToast('Přihlášen jako Host (pouze čtení)');
+      showToast('Přihlášen jako Host (jen čtení)');
     };
 
     window.logoutSession = function() {
@@ -629,31 +671,34 @@
 
     function updateHeaderUserUI() {
       const nameEl = document.getElementById('header-user-name');
+      const avEl = document.getElementById('header-user-avatar');
       const menuTrip = document.getElementById('menu-trip-code');
       if (menuTrip) menuTrip.textContent = state.tripCode;
 
+      if (avEl) avEl.textContent = state.session?.avatar || '👁️';
       if (nameEl) {
         const roleTag = isAdmin() ? 'Admin' : isAdultUser() ? 'Dospělák' : 'Host';
-        nameEl.textContent = state.session ? `${state.session.name} (${roleTag})` : 'Nepřihlášen';
+        nameEl.textContent = state.session ? `${state.session.name} (${roleTag})` : 'Host';
       }
 
-      const accBtn = document.getElementById('menu-accounts-btn');
-      const demoBtn = document.getElementById('menu-demo-btn');
-      const clearBtn = document.getElementById('menu-clear-btn');
-      if (accBtn) accBtn.classList.toggle('hidden', !isAdmin());
-      if (demoBtn) demoBtn.classList.toggle('hidden', !isAdmin());
-      if (clearBtn) clearBtn.classList.toggle('hidden', !isAdmin());
+      document.getElementById('menu-accounts-btn')?.classList.toggle('hidden', !isAdmin());
+      document.getElementById('menu-demo-btn')?.classList.toggle('hidden', !isAdmin());
+      document.getElementById('menu-clear-btn')?.classList.toggle('hidden', !isAdmin());
     }
 
     window.openUserInfoModal = function() {
       const roleName = isAdmin() ? 'Admin (plný přístup)' : isAdultUser() ? 'Dospělák (úpravy + chat)' : 'Host (pouze čtení)';
       openModal('Přihlášený účet', `
         <div class="space-y-4">
-          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-1">
-            <div class="text-xs font-bold text-slate-400 uppercase">Uživatel</div>
-            <div class="text-lg font-extrabold text-slate-900 dark:text-white">${esc(state.session?.name || 'Host')}</div>
-            <div class="text-xs font-semibold text-alpine-600 dark:text-alpine-400">${roleName}</div>
-            <div class="text-xs text-slate-500 pt-1">Kód akce: <strong>${esc(state.tripCode)}</strong></div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl ${ACCOUNT_COLORS[state.session?.color]?.bg || 'bg-slate-500'} flex items-center justify-center text-2xl shadow-sm shrink-0">
+              ${esc(state.session?.avatar || '👁️')}
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-slate-900 dark:text-white">${esc(state.session?.name || 'Host')}</div>
+              <div class="text-xs font-semibold text-alpine-600 dark:text-alpine-400">${roleName}</div>
+              <div class="text-xs text-slate-500 mt-0.5">Kód akce: <strong>${esc(state.tripCode)}</strong></div>
+            </div>
           </div>
           <button onclick="closeModal(); logoutSession();" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm">
             Odhlásit se / Přepnout účet
@@ -665,9 +710,9 @@
     // -----------------------------------------------------------------------
     // FILTROVANÉ GETTERY PRO AKTUÁLNÍ KÓD AKCE
     // -----------------------------------------------------------------------
-    const getMessages = () => state.messages
+    const getChat = () => state.chat
       .filter(x => x.tripCode === state.tripCode)
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 
     const getTodos = () => state.todos
       .filter(x => x.tripCode === state.tripCode)
@@ -688,10 +733,6 @@
     const getRentals = () => state.rentals
       .filter(x => x.tripCode === state.tripCode);
 
-    const getDays = () => state.days
-      .filter(x => x.tripCode === state.tripCode)
-      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
-
     const getSchedule = () => state.schedule
       .filter(x => x.tripCode === state.tripCode)
       .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
@@ -700,17 +741,22 @@
       .filter(x => x.tripCode === state.tripCode)
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || (a.title || '').localeCompare(b.title || '', 'cs'));
 
-    function hasUnreadChat() {
-      if (!isAdultUser()) return false;
-      const msgs = getMessages();
-      if (msgs.length === 0) return false;
-      const latest = msgs[0].createdAt || 0;
-      return latest > state.lastSeenChatTs && state.activeTab !== 'nastenka';
+    function getScheduleDays() {
+      const fromBoard = Array.isArray(state.board?.scheduleDays) ? state.board.scheduleDays : [];
+      const fromItems = [...new Set(getSchedule().map(s => s.dayName).filter(Boolean))];
+      const merged = [...fromBoard];
+      fromItems.forEach(d => { if (!merged.includes(d)) merged.push(d); });
+      return merged;
+    }
+
+    function getUnreadChatCount() {
+      if (!isAdultUser() || state.activeTab === 'chat') return 0;
+      return getChat().filter(m => (m.createdAt || 0) > state.lastSeenChatTs && m.authorId !== state.session?.id).length;
     }
 
     function markChatAsRead() {
-      const msgs = getMessages();
-      const latest = msgs.length > 0 ? (msgs[0].createdAt || Date.now()) : Date.now();
+      const msgs = getChat();
+      const latest = msgs.length > 0 ? (msgs[msgs.length - 1].createdAt || Date.now()) : Date.now();
       state.lastSeenChatTs = Math.max(state.lastSeenChatTs, latest);
       localStorage.setItem('hory_last_chat_ts', String(state.lastSeenChatTs));
     }
@@ -772,10 +818,19 @@
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">🎿 Lyže${skPart}</span>`;
     }
 
-    function formatTime(ts) {
+    function formatClock(ts) {
       if (!ts) return '';
+      return new Date(ts).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDayDivider(ts) {
       const d = new Date(ts);
-      return d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) + ' • ' + d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' });
+      const today = new Date();
+      const yesterday = new Date();
+      yesterday.setDate(today.getDate() - 1);
+      if (d.toDateString() === today.toDateString()) return 'Dnes';
+      if (d.toDateString() === yesterday.toDateString()) return 'Včera';
+      return d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
     }
 
     function showToast(message, type = 'info') {
@@ -808,30 +863,36 @@
       document.getElementById('header-menu').classList.toggle('hidden');
     };
     document.addEventListener('click', () => {
-      const menu = document.getElementById('header-menu');
-      if (menu) menu.classList.add('hidden');
+      document.getElementById('header-menu')?.classList.add('hidden');
     });
 
     // -----------------------------------------------------------------------
-    // NAVIGACE (DESKTOP + MOBIL S MENU "DALŠÍ")
+    // NAVIGACE (DESKTOP 8 SEKCÍ + MOBIL 4 HLAVNÍ + VÍCE)
     // -----------------------------------------------------------------------
     function getVisibleTabs() {
       return ALL_TABS.filter(t => isAdultUser() || t.guestAllowed);
     }
 
+    function getMobilePrimaryIds() {
+      return isAdultUser()
+        ? ['nastenka', 'chat', 'druzstva', 'doprava']
+        : ['nastenka', 'druzstva', 'doprava', 'harmonogram'];
+    }
+
     window.switchTab = function(tabId) {
       state.activeTab = tabId;
-      if (tabId === 'nastenka' && isAdultUser()) markChatAsRead();
+      if (tabId === 'chat' && isAdultUser()) markChatAsRead();
       closeMobileMore();
       renderNavigation();
       renderApp();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabId !== 'chat') window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.openMobileMore = function() {
-      const tabs = getVisibleTabs().slice(4);
+      const primaryIds = getMobilePrimaryIds();
+      const extraTabs = getVisibleTabs().filter(t => !primaryIds.includes(t.id));
       const box = document.getElementById('mobile-more-items');
-      box.innerHTML = tabs.map(t => {
+      box.innerHTML = extraTabs.map(t => {
         const active = state.activeTab === t.id;
         return `
           <button onclick="switchTab('${t.id}')" class="flex items-center gap-3 p-3.5 rounded-2xl border text-left font-bold text-sm transition ${
@@ -849,59 +910,58 @@
     };
 
     window.closeMobileMore = function() {
-      const sheet = document.getElementById('mobile-more-sheet');
-      if (sheet) sheet.classList.add('hidden');
+      document.getElementById('mobile-more-sheet')?.classList.add('hidden');
     };
 
     function renderNavigation() {
       const tabs = getVisibleTabs();
-      const unread = hasUnreadChat();
+      const unread = getUnreadChatCount();
       const dNav = document.getElementById('desktop-nav');
       const mNav = document.getElementById('mobile-nav');
 
       dNav.innerHTML = tabs.map(t => {
         const active = state.activeTab === t.id;
-        const dot = (t.id === 'nastenka' && unread)
-          ? `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>` : '';
+        const badge = (t.id === 'chat' && unread > 0)
+          ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none">${unread}</span>` : '';
         return `
-          <button onclick="switchTab('${t.id}')" class="flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 whitespace-nowrap transition ${
+          <button onclick="switchTab('${t.id}')" class="flex items-center gap-2 px-3.5 py-3 text-sm font-bold border-b-2 whitespace-nowrap transition ${
             active
               ? 'border-alpine-600 text-alpine-700 dark:text-alpine-400 bg-alpine-50/40 dark:bg-alpine-950/30'
               : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
           }">
             <i data-lucide="${t.icon}" class="w-4 h-4"></i>
             ${t.label}
-            ${dot}
+            ${badge}
           </button>
         `;
       }).join('');
 
-      // Mobil: první 4 záložky + tlačítko "Další" pokud jich je víc než 4
-      const primaryTabs = tabs.slice(0, 4);
-      const extraTabs = tabs.slice(4);
+      const primaryIds = getMobilePrimaryIds();
+      const primaryTabs = primaryIds.map(id => tabs.find(t => t.id === id)).filter(Boolean);
+      const extraTabs = tabs.filter(t => !primaryIds.includes(t.id));
       const isExtraActive = extraTabs.some(t => t.id === state.activeTab);
 
       mNav.innerHTML = primaryTabs.map(t => {
         const active = state.activeTab === t.id;
-        const dot = (t.id === 'nastenka' && unread)
-          ? `<span class="absolute top-1.5 right-1/4 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>` : '';
+        const badge = (t.id === 'chat' && unread > 0)
+          ? `<span class="absolute top-1 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">${unread > 9 ? '9+' : unread}</span>` : '';
         return `
           <button onclick="switchTab('${t.id}')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
             active ? 'text-alpine-600 dark:text-alpine-400' : 'text-slate-400 dark:text-slate-500'
           }">
-            ${dot}
+            ${badge}
             <i data-lucide="${t.icon}" class="w-5 h-5 ${active ? 'stroke-[2.5]' : ''}"></i>
             <span class="truncate max-w-full px-0.5">${t.label}</span>
           </button>
         `;
-      }).join('') + (extraTabs.length > 0 ? `
+      }).join('') + `
         <button onclick="openMobileMore()" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
           isExtraActive ? 'text-alpine-600 dark:text-alpine-400' : 'text-slate-400 dark:text-slate-500'
         }">
           <i data-lucide="layout-grid" class="w-5 h-5 ${isExtraActive ? 'stroke-[2.5]' : ''}"></i>
-          <span>Další</span>
+          <span>Více</span>
         </button>
-      ` : '');
+      `;
 
       if (window.lucide) lucide.createIcons();
     }
@@ -910,238 +970,354 @@
       const container = document.getElementById('app-content');
       if (!container) return;
 
+      // V chatu chceme plnou výšku bez zbytečného paddingu
+      if (state.activeTab === 'chat' && isAdultUser()) {
+        container.className = 'flex-1 max-w-4xl w-full mx-auto sm:px-6 sm:py-4 flex flex-col no-print';
+      } else {
+        container.className = 'flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 no-print';
+      }
+
       let html = '';
       switch (state.activeTab) {
         case 'nastenka':    html = renderNastenka(); break;
+        case 'chat':        html = isAdultUser() ? renderChat() : renderNastenka(); break;
         case 'doprava':     html = renderDoprava(); break;
         case 'druzstva':    html = renderDruzstva(); break;
-        case 'harmonogram': html = renderHarmonogram(); break;
-        case 'hry':         html = isAdultUser() ? renderHry() : renderNastenka(); break;
         case 'pujcovna':    html = isAdultUser() ? renderPujcovna() : renderNastenka(); break;
-        case 'lide':        html = isAdultUser() ? renderLide() : renderNastenka(); break;
+        case 'harmonogram': html = renderHarmonogram(); break;
+        case 'hry':         html = renderHry(); break;
+        case 'lide':        html = renderLide(); break;
       }
 
       container.innerHTML = html;
       if (window.lucide) lucide.createIcons();
+
+      if (state.activeTab === 'chat') {
+        const scrollBox = document.getElementById('wa-chat-scroll');
+        if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+      }
     }
 
     // =======================================================================
-    // 1. SEKCE: NÁSTĚNKA & CHAT (+ MAPA SJEZDOVEK + TO-DO)
+    // 1. SEKCE: NÁSTĚNKA (3 ČASY DNE, SOS + IZS, MAPA HERLÍKOVICE, TO-DO)
     // =======================================================================
     function renderNastenka() {
       const b = state.board || {};
-      const todos = getTodos();
-      const msgs = getMessages();
       const canEdit = isAdultUser();
+      const todos = getTodos();
+      const mapUrl = (b.mapUrl && b.mapUrl.trim()) ? b.mapUrl.trim() : 'mapa.jpg';
+
+      const izs = [
+        { name: 'Horská služba', num: '1210', icon: 'mountain', cls: 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/80 text-rose-800 dark:text-rose-200' },
+        { name: 'Tísňová linka', num: '112',  icon: 'shield-alert', cls: 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/80 text-red-800 dark:text-red-200' },
+        { name: 'Záchranka',     num: '155',  icon: 'heart-pulse', cls: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200' },
+        { name: 'Policie',       num: '158',  icon: 'siren', cls: 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/80 text-sky-900 dark:text-sky-200' },
+        { name: 'Hasiči',        num: '150',  icon: 'flame', cls: 'bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/80 text-orange-900 dark:text-orange-200' },
+      ];
 
       return `
-        <div class="space-y-5">
-          <!-- Připnutá nástěnka (pro všechny) -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-            <div class="px-4 py-3.5 bg-gradient-to-r from-alpine-600 to-indigo-600 text-white flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <i data-lucide="pin" class="w-4 h-4"></i>
-                <h2 class="font-extrabold text-base sm:text-lg">Připnutá nástěnka akce</h2>
+        <div class="space-y-6">
+          <!-- Hlavička Nástěnky -->
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Nástěnka akce</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Herlíkovice – Bubákov • hlavní časy, SOS a mapa</p>
+            </div>
+            ${canEdit ? `
+              <button onclick="openBoardModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition shrink-0">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+                Upravit
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- 3 HLAVNÍ ČASY DNE -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="sunrise" class="w-6 h-6"></i>
               </div>
-              ${canEdit ? `
-                <button onclick="openBoardModal()" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 transition">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                  Upravit
-                </button>
-              ` : ''}
+              <div class="min-w-0">
+                <div class="text-xs font-bold uppercase text-slate-400">Odjezd ráno</div>
+                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.morningDepartureTime || '08:15')}</div>
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${esc(b.morningDepartureNote || 'Od chaty')}</div>
+              </div>
             </div>
 
-            <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-              <!-- Provozní info -->
-              <div class="space-y-2.5">
-                <div class="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Provozní informace</div>
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 space-y-2 text-sm">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="radio" class="w-3.5 h-3.5 text-alpine-500"></i> Vysílačky:</span>
-                    <span class="font-extrabold text-slate-900 dark:text-white">${esc(b.radioChannel || 'Nenastaveno')}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="wifi" class="w-3.5 h-3.5 text-alpine-500"></i> Wi-Fi:</span>
-                    <span class="font-bold text-slate-900 dark:text-white">${esc(b.wifi || 'Nenastaveno')}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="bus" class="w-3.5 h-3.5 text-alpine-500"></i> Poslední skibus:</span>
-                    <span class="font-extrabold text-rose-600 dark:text-rose-400">${esc(b.lastSkibus || 'Nenastaveno')}</span>
-                  </div>
-                </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="flag" class="w-6 h-6"></i>
               </div>
-
-              <!-- SOS Kontakty -->
-              <div class="space-y-2.5">
-                <div class="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Rychlé SOS kontakty</div>
-                <div class="space-y-2">
-                  ${[
-                    { label: 'Horská služba', tel: b.sosMountain || '1210', color: 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200' },
-                    { label: 'Skibus / Řidič', tel: b.sosBus || '', color: 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-200' },
-                    { label: 'Chata / Správce', tel: b.sosChata || '', color: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200' },
-                  ].map(c => c.tel ? `
-                    <a href="tel:${esc(c.tel.replace(/\s+/g, ''))}" class="flex items-center justify-between px-3 py-2 rounded-xl border ${c.color} hover:opacity-90 transition">
-                      <span class="text-xs font-bold">${c.label}</span>
-                      <span class="text-xs font-extrabold flex items-center gap-1.5">
-                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
-                        ${esc(c.tel)}
-                      </span>
-                    </a>
-                  ` : `
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 text-xs">
-                      <span>${c.label}</span><span>—</span>
-                    </div>
-                  `).join('')}
-                </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold uppercase text-slate-400">Sraz pod sjezdovkou</div>
+                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.slopeMeetingTime || '15:30')}</div>
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${esc(b.slopeMeetingNote || 'U dolní stanice lanovky Žalý')}</div>
               </div>
+            </div>
 
-              <!-- Mapa sjezdovek & Webkamera -->
-              <div class="space-y-2.5">
-                <div class="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Mapa sjezdovek & Webkamera</div>
-                <div class="space-y-2">
-                  <div class="flex gap-2">
-                    ${b.mapUrl ? `
-                      <a href="${esc(b.mapUrl)}" target="_blank" rel="noopener" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-alpine-50 dark:bg-alpine-950/50 border border-alpine-200 dark:border-alpine-800 text-alpine-700 dark:text-alpine-300 text-xs font-bold hover:bg-alpine-100 transition">
-                        <i data-lucide="map" class="w-4 h-4"></i>
-                        Mapa areálu
-                      </a>
-                    ` : `<div class="flex-1 text-center py-2.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">Odkaz na mapu</div>`}
-                    ${b.webcamUrl ? `
-                      <a href="${esc(b.webcamUrl)}" target="_blank" rel="noopener" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 transition">
-                        <i data-lucide="video" class="w-4 h-4"></i>
-                        Webkamera
-                      </a>
-                    ` : `<div class="flex-1 text-center py-2.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">Webkamera</div>`}
-                  </div>
-                  ${b.mapImageUrl ? `
-                    <a href="${esc(b.mapUrl || b.mapImageUrl)}" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 relative group">
-                      <img src="${esc(b.mapImageUrl)}" alt="Mapa sjezdovek" onerror="this.parentElement.style.display='none'" class="w-full h-24 object-cover group-hover:scale-105 transition duration-300" />
-                      <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Zvětšit mapu ↗</span>
-                    </a>
-                  ` : ''}
-                </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="bus" class="w-6 h-6"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold uppercase text-slate-400">Odjezd od sjezdovky</div>
+                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.slopeDepartureTime || '16:00')}</div>
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${esc(b.slopeDepartureNote || 'Z parkoviště')}</div>
               </div>
             </div>
           </div>
 
-          ${canEdit ? `
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <!-- Živý Chat (2/3 šířky na PC) -->
-              <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <h3 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="messages-square" class="w-4 h-4 text-alpine-600"></i>
-                    Týmový chat dospěláků
-                  </h3>
-                  <span class="text-[11px] font-semibold text-slate-400">${msgs.length} zpráv</span>
-                </div>
+          <!-- SOS KONTAKTY (HLAVNÍ VEDOUCÍ + IZS) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3.5">
+            <h3 class="font-extrabold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <i data-lucide="phone-call" class="w-4 h-4 text-rose-500"></i>
+              SOS kontakty (kliknutím vytočíte)
+            </h3>
 
-                <!-- Formulář pro odeslání zprávy -->
-                <form onsubmit="sendChatMessage(event)" class="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
-                  <div class="flex gap-2">
-                    <input id="chat-input" type="text" required placeholder="Napiš zprávu ostatním dospělákům..." class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-alpine-500" />
-                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm flex items-center gap-1.5 shrink-0 transition">
-                      <i data-lucide="send" class="w-4 h-4"></i>
-                      <span class="hidden sm:inline">Poslat</span>
+            <!-- Hlavní vedoucí -->
+            <a href="${b.mainLeaderPhone ? 'tel:' + esc(b.mainLeaderPhone.replace(/\s+/g, '')) : '#'}" ${!b.mainLeaderPhone ? 'onclick="event.preventDefault(); openBoardModal();"' : ''} class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-alpine-600 to-indigo-600 text-white shadow-sm hover:opacity-95 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] font-bold uppercase opacity-80">Hlavní vedoucí</div>
+                  <div class="font-extrabold text-base truncate">${esc(b.mainLeaderName || 'Nenastaveno')}</div>
+                </div>
+              </div>
+              <div class="px-3.5 py-2 rounded-xl bg-white/20 font-extrabold text-sm shrink-0 flex items-center gap-1.5">
+                <i data-lucide="phone" class="w-4 h-4"></i>
+                ${esc(b.mainLeaderPhone || 'Doplnit')}
+              </div>
+            </a>
+
+            <!-- Mřížka IZS -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              ${izs.map(item => `
+                <a href="tel:${item.num}" class="p-3 rounded-xl border ${item.cls} flex flex-col items-center justify-center text-center gap-1 hover:scale-[1.02] transition">
+                  <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                  <span class="text-[11px] font-bold leading-tight">${item.name}</span>
+                  <span class="text-lg font-extrabold tracking-wide leading-none">${item.num}</span>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- MAPA SJEZDOVEK HERLÍKOVICE – BUBÁKOV -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+            <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <h3 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="map" class="w-4 h-4 text-alpine-600 dark:text-alpine-400"></i>
+                Mapa sjezdovek Herlíkovice – Bubákov
+              </h3>
+              <button onclick="openMapLightbox('${esc(mapUrl)}')" class="text-xs font-bold text-alpine-600 dark:text-alpine-400 hover:underline flex items-center gap-1">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                Zvětšit
+              </button>
+            </div>
+
+            <div class="p-3 bg-slate-100/70 dark:bg-slate-950/50">
+              ${!state.mapLoadError ? `
+                <div onclick="openMapLightbox('${esc(mapUrl)}')" class="relative cursor-zoom-in rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 group">
+                  <img
+                    src="${esc(mapUrl)}"
+                    alt="Mapa sjezdovek Herlíkovice – Bubákov"
+                    onerror="handleMapImageError()"
+                    class="w-full max-h-[420px] object-contain bg-white dark:bg-slate-900 mx-auto"
+                  />
+                  <div class="absolute bottom-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-slate-900/80 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    Kliknutím zvětšíte
+                  </div>
+                </div>
+              ` : `
+                <div class="rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center space-y-2">
+                  <i data-lucide="image-off" class="w-10 h-10 text-slate-400 mx-auto"></i>
+                  <div class="font-extrabold text-sm text-slate-800 dark:text-slate-200">Obrázek mapy („${esc(mapUrl)}“) se nepodařilo načíst</div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Nahraj na GitHub vedle <code>index.html</code> soubor s názvem <strong>mapa.jpg</strong>, nebo v nastavení Nástěnky vlož přímou URL adresu obrázku.
+                  </p>
+                  ${canEdit ? `
+                    <button onclick="openBoardModal()" class="mt-2 px-4 py-2 rounded-xl bg-alpine-600 text-white text-xs font-bold">
+                      Nastavit URL mapy
+                    </button>
+                  ` : ''}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- TO-DO LIST (JEN PRO ADMIN A DOSPĚLÁK) -->
+          ${canEdit ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+              <div class="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
+                  Úkoly pro tým (To-Do)
+                </h3>
+                <span class="text-xs font-bold text-slate-400">${todos.filter(t => !t.done).length} zbývá</span>
+              </div>
+
+              <form onsubmit="addTodoItem(event)" class="p-3 border-b border-slate-100 dark:border-slate-800 flex gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+                <input id="todo-input" type="text" required placeholder="Přidat nový úkol pro dospěláky..." class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-alpine-500" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shrink-0 transition">
+                  Přidat
+                </button>
+              </form>
+
+              <div class="p-3 space-y-2">
+                ${todos.length === 0 ? `
+                  <p class="text-xs text-slate-400 text-center py-6">Žádné úkoly. Všechno je hotové!</p>
+                ` : todos.map(t => `
+                  <div class="flex items-start gap-3 p-3 rounded-xl border transition ${
+                    t.done
+                      ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/50'
+                      : 'bg-white dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80'
+                  }">
+                    <button onclick="toggleTodoItem('${t.id}', ${!t.done})" class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center border-2 shrink-0 transition ${
+                      t.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent'
+                    }">
+                      <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                    </button>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-sm font-bold ${t.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-slate-100'}">${esc(t.text)}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">
+                        ${t.done && t.doneBy ? `Splnil(a): ${esc(t.doneBy)}` : `Přidal(a): ${esc(t.createdBy || '—')}`}
+                      </div>
+                    </div>
+                    <button onclick="deleteTodoItem('${t.id}')" class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                   </div>
-                  <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input id="chat-important" type="checkbox" class="w-4 h-4 rounded text-rose-600" />
-                    <span class="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                      <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i>
-                      Označit jako důležité upozornění
-                    </span>
-                  </label>
-                </form>
-
-                <!-- Výpis zpráv -->
-                <div class="p-4 space-y-3 max-h-[460px] overflow-y-auto">
-                  ${msgs.length === 0 ? `
-                    <p class="text-xs text-slate-400 text-center py-8">Zatím žádné zprávy. Napiš první!</p>
-                  ` : msgs.map(m => {
-                    const isMine = m.author === state.session?.name;
-                    const cardCls = m.important
-                      ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 ring-1 ring-rose-200 dark:ring-rose-800'
-                      : isMine
-                      ? 'bg-alpine-50/70 dark:bg-alpine-950/30 border-alpine-200 dark:border-alpine-800/70'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700';
-                    return `
-                      <div class="p-3 rounded-2xl border ${cardCls}">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                          <div class="flex items-center gap-2">
-                            <span class="font-extrabold text-xs text-slate-900 dark:text-white">${esc(m.author)}</span>
-                            ${m.important ? `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold uppercase">Důležité</span>` : ''}
-                          </div>
-                          <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-semibold text-slate-400">${formatTime(m.createdAt)}</span>
-                            ${(isAdmin() || isMine) ? `
-                              <button onclick="deleteChatMessage('${m.id}')" class="text-slate-400 hover:text-rose-500" title="Smazat">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                              </button>
-                            ` : ''}
-                          </div>
-                        </div>
-                        <p class="text-sm text-slate-800 dark:text-slate-200 whitespace-pre-line">${esc(m.text)}</p>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-
-              <!-- Sdílený To-Do list (1/3 šířky na PC) -->
-              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <h3 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
-                    Úkoly pro tým
-                  </h3>
-                  <span class="text-[11px] font-bold text-slate-400">${todos.filter(t => !t.done).length} zbývá</span>
-                </div>
-
-                <form onsubmit="addTodoItem(event)" class="p-3 border-b border-slate-100 dark:border-slate-800 flex gap-2">
-                  <input id="todo-input" type="text" required placeholder="Přidat úkol..." class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-alpine-500" />
-                  <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0">+</button>
-                </form>
-
-                <div class="p-3 space-y-2 max-h-[460px] overflow-y-auto">
-                  ${todos.length === 0 ? `
-                    <p class="text-xs text-slate-400 text-center py-8">Žádné otevřené úkoly.</p>
-                  ` : todos.map(t => `
-                    <div class="flex items-start gap-2.5 p-2.5 rounded-xl border transition ${
-                      t.done
-                        ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/50'
-                        : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
-                    }">
-                      <button onclick="toggleTodoItem('${t.id}', ${!t.done})" class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center border-2 shrink-0 transition ${
-                        t.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent'
-                      }">
-                        <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
-                      </button>
-                      <div class="flex-1 min-w-0">
-                        <div class="text-xs font-bold ${t.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${esc(t.text)}</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">
-                          ${t.done && t.doneBy ? `Splnil: ${esc(t.doneBy)}` : `Přidal: ${esc(t.createdBy || '—')}`}
-                        </div>
-                      </div>
-                      <button onclick="deleteTodoItem('${t.id}')" class="text-slate-400 hover:text-rose-500 p-1">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                      </button>
-                    </div>
-                  `).join('')}
-                </div>
+                `).join('')}
               </div>
             </div>
-          ` : `
-            <div class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-              Jste přihlášeni jako <strong>Host</strong> (pouze čtení). Týmový chat a úkoly jsou viditelné jen pro dospěláky.
-            </div>
-          `}
+          ` : ''}
         </div>
       `;
     }
 
     // =======================================================================
-    // 2. SEKCE: DOPRAVA (SKIBUSY A AUTA + TISK / OFFLINE ZÁLOHA)
+    // 2. SEKCE: CHAT VE STYLU WHATSAPP (JEN ADMIN A DOSPĚLÁK)
+    // =======================================================================
+    function renderChat() {
+      const msgs = getChat();
+      const accountsMap = Object.fromEntries(getTripAccounts().map(a => [a.id, a]));
+      let lastDayKey = '';
+
+      const messagesHtml = msgs.length === 0
+        ? `<div class="my-auto text-center py-12">
+             <div class="inline-block px-4 py-2 rounded-2xl bg-white/80 dark:bg-slate-800/90 text-xs font-semibold text-slate-500 dark:text-slate-400 shadow-xs">
+               Zatím žádné zprávy. Napiš první zprávu do týmového chatu!
+             </div>
+           </div>`
+        : msgs.map(m => {
+            const isMine = m.authorId === state.session?.id || (!m.authorId && m.authorName === state.session?.name);
+            const acc = accountsMap[m.authorId] || {};
+            const colorKey = m.authorColor || acc.color || 'sky';
+            const colorMeta = ACCOUNT_COLORS[colorKey] || ACCOUNT_COLORS.sky;
+            const avatar = m.authorAvatar || acc.avatar || '🏂';
+            const authorName = m.authorName || acc.name || 'Dospělák';
+
+            const dayKey = m.createdAt ? new Date(m.createdAt).toDateString() : '';
+            let divider = '';
+            if (dayKey && dayKey !== lastDayKey) {
+              lastDayKey = dayKey;
+              divider = `
+                <div class="flex justify-center my-3">
+                  <span class="px-3 py-1 rounded-full bg-white/90 dark:bg-[#182229] text-slate-600 dark:text-slate-300 text-[11px] font-bold shadow-xs">
+                    ${formatDayDivider(m.createdAt)}
+                  </span>
+                </div>
+              `;
+            }
+
+            const canDelete = isAdmin() || isMine;
+            const bubbleStyle = isMine
+              ? 'bg-[#d9fdd3] dark:bg-[#005c4b] text-[#111b21] dark:text-[#e9edef] rounded-2xl rounded-tr-sm'
+              : 'bg-white dark:bg-[#202c33] text-[#111b21] dark:text-[#e9edef] rounded-2xl rounded-tl-sm';
+
+            const importantBorder = m.important
+              ? 'border-l-4 border-l-rose-500 dark:border-l-rose-400 ring-1 ring-rose-300/70 dark:ring-rose-500/40'
+              : '';
+
+            return `
+              ${divider}
+              <div class="flex ${isMine ? 'justify-end' : 'justify-start items-end gap-2'} mb-2 group">
+                ${!isMine ? `
+                  <div class="w-8 h-8 rounded-full ${colorMeta.bg} flex items-center justify-center text-base shadow-xs shrink-0 mb-0.5" title="${esc(authorName)}">
+                    ${esc(avatar)}
+                  </div>
+                ` : ''}
+
+                <div class="max-w-[82%] sm:max-w-[70%] px-3 py-2 shadow-xs ${bubbleStyle} ${importantBorder} relative">
+                  ${!isMine ? `
+                    <div class="text-xs font-extrabold ${colorMeta.name} mb-0.5 flex items-center gap-1.5">
+                      <span>${esc(authorName)}</span>
+                      ${m.important ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase tracking-wider">Důležité</span>` : ''}
+                    </div>
+                  ` : (m.important ? `
+                    <div class="mb-1">
+                      <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase tracking-wider">Důležité</span>
+                    </div>
+                  ` : '')}
+
+                  <div class="text-sm leading-relaxed whitespace-pre-wrap break-words pr-2">${esc(m.text)}</div>
+
+                  <div class="flex items-center justify-end gap-2 mt-1">
+                    ${canDelete ? `
+                      <button onclick="deleteChatMessage('${m.id}')" title="Smazat zprávu" class="opacity-50 hover:opacity-100 text-[10px] hover:text-rose-500 transition">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                      </button>
+                    ` : ''}
+                    <span class="text-[10px] font-medium opacity-70">${formatClock(m.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="flex flex-col h-[calc(100vh-8.5rem)] md:h-[calc(100vh-9.5rem)] sm:rounded-2xl overflow-hidden border-y sm:border border-slate-200 dark:border-slate-800 shadow-sm wa-bg">
+          <!-- Hlavička chatu -->
+          <div class="px-4 py-3 bg-white dark:bg-[#202c33] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-extrabold shadow-xs">
+                <i data-lucide="messages-square" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-tight">Týmový chat dospěláků</h2>
+                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${msgs.length} zpráv • živá synchronizace</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seznam zpráv -->
+          <div id="wa-chat-scroll" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 flex flex-col">
+            ${messagesHtml}
+          </div>
+
+          <!-- Spodní vstupní lišta -->
+          <form onsubmit="sendChatMessage(event)" class="p-2.5 sm:p-3 bg-slate-100 dark:bg-[#202c33] border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleChatImportant()" title="Označit jako důležité" class="px-2.5 py-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-1 shrink-0 transition ${
+              state.chatImportant
+                ? 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                : 'bg-white dark:bg-[#2a3942] border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+            }">
+              <span>!</span>
+              <span class="hidden sm:inline">Důležité</span>
+            </button>
+            <input id="chat-input" type="text" required autocomplete="off" placeholder="Napište zprávu..." class="flex-1 bg-white dark:bg-[#2a3942] text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="submit" class="w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    // =======================================================================
+    // 3. SEKCE: DOPRAVA (SKIBUSY A AUTA)
     // =======================================================================
     function renderDoprava() {
       const vehicles = getVehicles();
@@ -1163,12 +1339,8 @@
                 Nastoupeno: <strong class="text-alpine-600 dark:text-alpine-400">${boardedTotal}</strong>
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="printOfflineBackup()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-xs flex items-center gap-1.5 transition">
-                <i data-lucide="printer" class="w-4 h-4"></i>
-                Tisk / PDF
-              </button>
-              ${canEdit ? `
+            ${canEdit ? `
+              <div class="flex flex-wrap items-center gap-2">
                 <button onclick="resetAllCheckIn()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-xs flex items-center gap-1.5 transition">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                   Reset nástupu
@@ -1177,8 +1349,8 @@
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   Přidat vozidlo
                 </button>
-              ` : ''}
-            </div>
+              </div>
+            ` : ''}
           </div>
 
           ${unassigned.length > 0 ? `
@@ -1288,7 +1460,7 @@
     }
 
     // =======================================================================
-    // 3. SEKCE: DRUŽSTVA (MAROD/CHATA, ZDRAVOTNÍ POZNÁMKA, PŘEPÍNAČ LYŽE/SNB)
+    // 4. SEKCE: DRUŽSTVA (SVAH)
     // =======================================================================
     function renderDruzstva() {
       const teams = getTeams();
@@ -1481,7 +1653,7 @@
     }
 
     // =======================================================================
-    // 4. SEKCE: PŮJČOVNA (JEN PRO DOSPĚLÁKY A ADMINA)
+    // 5. SEKCE: PŮJČOVNA (JEN ADMIN A DOSPĚLÁK)
     // =======================================================================
     function renderPujcovna() {
       const rentals = getRentals();
@@ -1591,16 +1763,16 @@
     }
 
     // =======================================================================
-    // 5. SEKCE: HARMONOGRAM
+    // 6. SEKCE: HARMONOGRAM
     // =======================================================================
     function renderHarmonogram() {
-      const days = getDays();
+      const days = getScheduleDays();
       const canEdit = isAdultUser();
-      if (days.length > 0 && (!state.selectedDayId || !days.some(d => d.id === state.selectedDayId))) {
-        state.selectedDayId = days[0].id;
+      if (days.length > 0 && (!state.selectedDayName || !days.includes(state.selectedDayName))) {
+        state.selectedDayName = days[0];
       }
-      const activeDay = days.find(d => d.id === state.selectedDayId) || null;
-      const blocks = activeDay ? getSchedule().filter(s => s.dayId === activeDay.id) : [];
+      const activeDay = days.includes(state.selectedDayName) ? state.selectedDayName : null;
+      const blocks = activeDay ? getSchedule().filter(s => s.dayName === activeDay) : [];
 
       return `
         <div class="space-y-5">
@@ -1632,13 +1804,13 @@
           ` : `
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               ${days.map(d => {
-                const isSel = d.id === activeDay?.id;
+                const isSel = d === activeDay;
                 return `
                   <div class="inline-flex items-center rounded-xl border transition shrink-0 ${
                     isSel ? 'bg-alpine-600 text-white border-alpine-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                   }">
-                    <button onclick="selectDay('${d.id}')" class="px-4 py-2.5 text-sm font-bold">${esc(d.name)}</button>
-                    ${(isSel && canEdit) ? `<button onclick="deleteDay('${d.id}')" class="pr-2.5 pl-1 py-2 text-alpine-200 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                    <button onclick="selectDay('${esc(d)}')" class="px-4 py-2.5 text-sm font-bold">${esc(d)}</button>
+                    ${(isSel && canEdit) ? `<button onclick="deleteDay('${esc(d)}')" class="pr-2.5 pl-1 py-2 text-alpine-200 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
                   </div>
                 `;
               }).join('')}
@@ -1646,7 +1818,7 @@
 
             ${blocks.length === 0 ? `
               <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
-                <p class="text-slate-500 font-medium">Pro den „${esc(activeDay?.name)}“ zatím nejsou žádné bloky.</p>
+                <p class="text-slate-500 font-medium">Pro den „${esc(activeDay)}“ zatím nejsou žádné bloky.</p>
               </div>
             ` : `
               <div class="space-y-2.5">
@@ -1687,7 +1859,7 @@
     }
 
     // =======================================================================
-    // 6. SEKCE: PROGRAM A HRY (VÍC ŠTÍTKŮ + DÉLKA + SOUHRN MATERIÁLU)
+    // 7. SEKCE: PROGRAM A HRY
     // =======================================================================
     function getGameTagsList(g) {
       if (Array.isArray(g.tags) && g.tags.length > 0) return g.tags;
@@ -1705,6 +1877,7 @@
 
     function renderHry() {
       const games = getGames();
+      const canEdit = isAdultUser();
       const timelineGames = games.filter(g => g.dayName && g.dayName.trim() !== '');
       const backlogGames = games.filter(g => !g.dayName || g.dayName.trim() === '');
 
@@ -1739,10 +1912,12 @@
                 <i data-lucide="package" class="w-4 h-4 text-amber-600"></i>
                 Souhrn materiálu
               </button>
-              <button onclick="openGameModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                Přidat hru
-              </button>
+              ${canEdit ? `
+                <button onclick="openGameModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Přidat hru
+                </button>
+              ` : ''}
             </div>
           </div>
 
@@ -1781,16 +1956,18 @@
                                 <span class="w-8 h-8 rounded-xl bg-alpine-50 dark:bg-alpine-950/60 text-alpine-700 dark:text-alpine-300 font-extrabold text-sm flex items-center justify-center border border-alpine-200 dark:border-alpine-800">
                                   ${stageNum}.
                                 </span>
-                                <button onclick="toggleGameDone('${g.id}', ${!isDone})" title="Označit jako odehráno" class="w-8 h-8 rounded-xl flex items-center justify-center border-2 transition ${
+                                <button ${canEdit ? `onclick="toggleGameDone('${g.id}', ${!isDone})"` : 'disabled'} title="Označit jako odehráno" class="w-8 h-8 rounded-xl flex items-center justify-center border-2 transition ${
                                   isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent'
                                 }">
                                   <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
                                 </button>
                               </div>
-                              <div class="flex sm:flex-col gap-1">
-                                <button onclick="moveGameInDay('${g.id}', -1)" ${idxInDay === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 text-xs font-bold">▲</button>
-                                <button onclick="moveGameInDay('${g.id}', 1)" ${idxInDay === group.items.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 text-xs font-bold">▼</button>
-                              </div>
+                              ${canEdit ? `
+                                <div class="flex sm:flex-col gap-1">
+                                  <button onclick="moveGameInDay('${g.id}', -1)" ${idxInDay === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 text-xs font-bold">▲</button>
+                                  <button onclick="moveGameInDay('${g.id}', 1)" ${idxInDay === group.items.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-30 text-xs font-bold">▼</button>
+                                </div>
+                              ` : ''}
                             </div>
 
                             <div class="flex-1 min-w-0">
@@ -1800,10 +1977,12 @@
                                   ${g.duration ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">⏱ ${esc(g.duration)}</span>` : ''}
                                   ${renderGameTagsBadges(g)}
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                  <button onclick="openGameModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                  <button onclick="deleteGame('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                                </div>
+                                ${canEdit ? `
+                                  <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="openGameModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                    <button onclick="deleteGame('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                  </div>
+                                ` : ''}
                               </div>
                               <h3 class="font-extrabold text-base mt-1.5 ${isDone ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">${esc(g.title)}</h3>
                               ${g.rules ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1 whitespace-pre-line">${esc(g.rules)}</p>` : ''}
@@ -1855,10 +2034,12 @@
                             ${g.duration ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">⏱ ${esc(g.duration)}</span>` : ''}
                             ${renderGameTagsBadges(g)}
                           </div>
-                          <div class="flex items-center gap-0.5 shrink-0">
-                            <button onclick="openGameModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                            <button onclick="deleteGame('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                          </div>
+                          ${canEdit ? `
+                            <div class="flex items-center gap-0.5 shrink-0">
+                              <button onclick="openGameModal('${g.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                              <button onclick="deleteGame('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                          ` : ''}
                         </div>
                         <h3 class="font-extrabold text-base text-slate-900 dark:text-white mt-2">${esc(g.title)}</h3>
                         ${g.rules ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 whitespace-pre-line">${esc(g.rules)}</p>` : ''}
@@ -1866,7 +2047,7 @@
                       </div>
                       <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                         <span class="text-xs font-semibold text-slate-500 truncate">${g.leader ? esc(g.leader) : 'Bez dospěláka'}</span>
-                        <button onclick="openGameModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-alpine-50 dark:bg-alpine-950/50 text-alpine-700 dark:text-alpine-300 font-bold text-xs">Zařadit do dne →</button>
+                        ${canEdit ? `<button onclick="openGameModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-alpine-50 dark:bg-alpine-950/50 text-alpine-700 dark:text-alpine-300 font-bold text-xs">Zařadit do dne →</button>` : ''}
                       </div>
                     </div>
                   `;
@@ -1879,10 +2060,11 @@
     }
 
     // =======================================================================
-    // 7. SEKCE: LIDÉ (JEN DOSPĚLÁCI A ADMIN, IMPORT JEN ADMIN)
+    // 8. SEKCE: LIDÉ A HROMADNÝ IMPORT
     // =======================================================================
     function renderLide() {
       const people = getPeople();
+      const canEdit = isAdultUser();
       const filtered = people.filter(p => {
         if (state.peopleRoleFilter === 'dite' && isAdultPerson(p.role)) return false;
         if (state.peopleRoleFilter === 'dospelak' && !isAdultPerson(p.role)) return false;
@@ -1901,18 +2083,20 @@
               <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Lidé (${people.length})</h2>
               <p class="text-sm text-slate-500 dark:text-slate-400">Dětí: <strong>${kidsCount}</strong> • Dospěláků: <strong>${adultsCount}</strong></p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              ${isAdmin() ? `
-                <button onclick="openBulkPeopleModal()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-xs flex items-center gap-1.5 transition">
-                  <i data-lucide="upload" class="w-4 h-4"></i>
-                  Hromadný import
+            ${canEdit ? `
+              <div class="flex flex-wrap items-center gap-2">
+                ${isAdmin() ? `
+                  <button onclick="openBulkPeopleModal()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-xs flex items-center gap-1.5 transition">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    Hromadný import
+                  </button>
+                ` : ''}
+                <button onclick="openPersonModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  Přidat osobu
                 </button>
-              ` : ''}
-              <button onclick="openPersonModal()" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                Přidat osobu
-              </button>
-            </div>
+              </div>
+            ` : ''}
           </div>
 
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 flex flex-col sm:flex-row gap-2.5 shadow-xs">
@@ -1949,13 +2133,15 @@
                       <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${esc(p.name)}</span>
                       ${roleBadge(p.role)}
                       ${gearBadge(p, true)}
-                      ${p.healthNote ? `<button onclick="showHealthNote('${p.id}')" class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[11px] font-bold">! Zdraví</button>` : ''}
+                      ${(canEdit && p.healthNote) ? `<button onclick="showHealthNote('${p.id}')" class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 text-[11px] font-bold">! Zdraví</button>` : ''}
                     </div>
                   </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button onclick="openPersonModal('${p.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                    <button onclick="deletePerson('${p.id}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                  </div>
+                  ${canEdit ? `
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="openPersonModal('${p.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button onclick="deletePerson('${p.id}')" class="p-2 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  ` : ''}
                 </div>
               `).join('')}
             </div>
@@ -1965,52 +2151,86 @@
     }
 
     // =======================================================================
+    // LIGHTBOX PRO MAPU
+    // =======================================================================
+    window.handleMapImageError = function() {
+      state.mapLoadError = true;
+      renderApp();
+    };
+
+    window.openMapLightbox = function(url) {
+      mapZoomScale = 1;
+      const img = document.getElementById('lightbox-img');
+      const link = document.getElementById('lightbox-open-new');
+      img.src = url;
+      img.style.transform = 'scale(1)';
+      link.href = url;
+      document.getElementById('map-lightbox').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeMapLightbox = function() {
+      document.getElementById('map-lightbox').classList.add('hidden');
+    };
+
+    window.zoomMap = function(delta) {
+      mapZoomScale = Math.min(3, Math.max(0.5, mapZoomScale + delta));
+      document.getElementById('lightbox-img').style.transform = `scale(${mapZoomScale})`;
+    };
+
+    window.resetMapZoom = function() {
+      mapZoomScale = 1;
+      document.getElementById('lightbox-img').style.transform = 'scale(1)';
+    };
+
+    // =======================================================================
     // AKCE: NÁSTĚNKA, CHAT, TO-DO
     // =======================================================================
     window.openBoardModal = function() {
       const b = state.board || {};
-      openModal('Upravit připnutou nástěnku', `
-        <form onsubmit="saveBoard(event)" class="space-y-3.5">
+      openModal('Upravit nástěnku akce', `
+        <form onsubmit="saveBoard(event)" class="space-y-4">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase text-slate-500">1. Odjezd ráno</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="b-m-time" type="text" value="${esc(b.morningDepartureTime || '08:15')}" placeholder="08:15" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm font-bold" />
+              <input id="b-m-note" type="text" value="${esc(b.morningDepartureNote || 'Od chaty')}" placeholder="Poznámka" class="col-span-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase text-slate-500">2. Sraz pod sjezdovkou</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="b-s-time" type="text" value="${esc(b.slopeMeetingTime || '15:30')}" placeholder="15:30" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm font-bold" />
+              <input id="b-s-note" type="text" value="${esc(b.slopeMeetingNote || 'U dolní stanice lanovky Žalý')}" placeholder="Poznámka" class="col-span-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase text-slate-500">3. Odjezd od sjezdovky</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="b-d-time" type="text" value="${esc(b.slopeDepartureTime || '16:00')}" placeholder="16:00" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm font-bold" />
+              <input id="b-d-note" type="text" value="${esc(b.slopeDepartureNote || 'Z parkoviště')}" placeholder="Poznámka" class="col-span-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kanál vysílaček</label>
-              <input id="b-radio" type="text" value="${esc(b.radioChannel || '')}" placeholder="např. Kanál 4 / sub 2" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hlavní vedoucí</label>
+              <input id="b-leader-name" type="text" value="${esc(b.mainLeaderName || '')}" placeholder="např. Jan Mráz" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Poslední skibus</label>
-              <input id="b-bus" type="text" value="${esc(b.lastSkibus || '')}" placeholder="např. 16:15" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Telefon vedoucího</label>
+              <input id="b-leader-phone" type="tel" value="${esc(b.mainLeaderPhone || '')}" placeholder="+420 777 ..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm font-semibold" />
             </div>
           </div>
+
           <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Wi-Fi na chatě</label>
-            <input id="b-wifi" type="text" value="${esc(b.wifi || '')}" placeholder="např. ChataSnehurka / heslo: hory2026" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Soubor / URL mapy sjezdovek</label>
+            <input id="b-map-url" type="text" value="${esc(b.mapUrl || 'mapa.jpg')}" placeholder="mapa.jpg" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
+            <p class="text-[11px] text-slate-400 mt-1">Výchozí je <code>mapa.jpg</code> (nahrané na GitHubu vedle index.html).</p>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Horská služba</label>
-              <input id="b-sos-m" type="text" value="${esc(b.sosMountain || '1210')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tel. Skibus</label>
-              <input id="b-sos-b" type="text" value="${esc(b.sosBus || '')}" placeholder="+420..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tel. Chata</label>
-              <input id="b-sos-c" type="text" value="${esc(b.sosChata || '')}" placeholder="+420..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Odkaz na mapu sjezdovek (URL)</label>
-            <input id="b-map" type="url" value="${esc(b.mapUrl || '')}" placeholder="https://..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Odkaz na webkameru (URL)</label>
-            <input id="b-cam" type="url" value="${esc(b.webcamUrl || '')}" placeholder="https://..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Náhledový obrázek mapy (URL obrázku, volitelné)</label>
-            <input id="b-map-img" type="url" value="${esc(b.mapImageUrl || '')}" placeholder="https://.../mapa.jpg" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm" />
-          </div>
+
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Uložit nástěnku</button>
         </form>
       `);
@@ -2018,42 +2238,53 @@
 
     window.saveBoard = async function(e) {
       e.preventDefault();
-      await dbSet('hory_boards', state.tripCode, {
+      state.mapLoadError = false;
+      await dbSet('board', state.tripCode, {
         tripCode: state.tripCode,
-        radioChannel: document.getElementById('b-radio').value.trim(),
-        lastSkibus: document.getElementById('b-bus').value.trim(),
-        wifi: document.getElementById('b-wifi').value.trim(),
-        sosMountain: document.getElementById('b-sos-m').value.trim(),
-        sosBus: document.getElementById('b-sos-b').value.trim(),
-        sosChata: document.getElementById('b-sos-c').value.trim(),
-        mapUrl: document.getElementById('b-map').value.trim(),
-        webcamUrl: document.getElementById('b-cam').value.trim(),
-        mapImageUrl: document.getElementById('b-map-img').value.trim(),
+        morningDepartureTime: document.getElementById('b-m-time').value.trim(),
+        morningDepartureNote: document.getElementById('b-m-note').value.trim(),
+        slopeMeetingTime: document.getElementById('b-s-time').value.trim(),
+        slopeMeetingNote: document.getElementById('b-s-note').value.trim(),
+        slopeDepartureTime: document.getElementById('b-d-time').value.trim(),
+        slopeDepartureNote: document.getElementById('b-d-note').value.trim(),
+        mainLeaderName: document.getElementById('b-leader-name').value.trim(),
+        mainLeaderPhone: document.getElementById('b-leader-phone').value.trim(),
+        mapUrl: document.getElementById('b-map-url').value.trim() || 'mapa.jpg',
       });
       closeModal();
-      showToast('Nástěnka aktualizována', 'success');
+      showToast('Nástěnka uložena', 'success');
+    };
+
+    window.toggleChatImportant = function() {
+      state.chatImportant = !state.chatImportant;
+      renderApp();
+      document.getElementById('chat-input')?.focus();
     };
 
     window.sendChatMessage = async function(e) {
       e.preventDefault();
       const input = document.getElementById('chat-input');
-      const imp = document.getElementById('chat-important');
       const text = input.value.trim();
       if (!text) return;
-      await dbAdd('hory_messages', 'messages', {
+      const now = Date.now();
+      await dbAdd('chat', {
         tripCode: state.tripCode,
-        author: state.session?.name || 'Dospělák',
+        authorId: state.session?.id || 'adult',
+        authorName: state.session?.name || 'Dospělák',
+        authorColor: state.session?.color || 'emerald',
+        authorAvatar: state.session?.avatar || '🏂',
         text,
-        important: !!imp.checked,
-        createdAt: Date.now(),
+        important: state.chatImportant,
+        createdAt: now,
       });
       input.value = '';
-      imp.checked = false;
-      markChatAsRead();
+      state.chatImportant = false;
+      state.lastSeenChatTs = now;
+      localStorage.setItem('hory_last_chat_ts', String(now));
     };
 
     window.deleteChatMessage = async function(id) {
-      await dbDelete('hory_messages', 'messages', id);
+      await dbDelete('chat', id);
     };
 
     window.addTodoItem = async function(e) {
@@ -2061,7 +2292,7 @@
       const input = document.getElementById('todo-input');
       const text = input.value.trim();
       if (!text) return;
-      await dbAdd('hory_todos', 'todos', {
+      await dbAdd('todos', {
         tripCode: state.tripCode,
         text,
         done: false,
@@ -2073,73 +2304,138 @@
     };
 
     window.toggleTodoItem = async function(id, done) {
-      await dbUpdate('hory_todos', 'todos', id, {
+      await dbUpdate('todos', id, {
         done,
         doneBy: done ? (state.session?.name || 'Dospělák') : null,
       });
     };
 
     window.deleteTodoItem = async function(id) {
-      await dbDelete('hory_todos', 'todos', id);
+      await dbDelete('todos', id);
     };
 
     // =======================================================================
-    // AKCE: SPRÁVA ÚČTŮ A PINŮ (JEN ADMIN)
+    // SPRÁVA ÚČTŮ (BARVY + EMOJI AVATARY, JEN ADMIN)
     // =======================================================================
-    window.openAccountsModal = function() {
+    window.openAccountsModal = function(editId = null) {
       const accs = getTripAccounts();
+      const editing = editId ? accs.find(a => a.id === editId) : null;
+      const selColor = editing?.color || 'sky';
+      const selAvatar = editing?.avatar || '🎿';
+
       openModal('Správa účtů a PINů', `
-        <div class="space-y-4">
-          <form onsubmit="addAccount(event)" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
-            <div class="text-xs font-extrabold uppercase text-slate-500">Přidat nový účet</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="acc-name" type="text" required placeholder="Jméno (např. Terka)" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-xs font-bold" />
-              <select id="acc-role" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-2.5 py-2 text-xs font-bold">
-                <option value="dospelak">Dospělák</option>
-                <option value="admin">Admin</option>
-              </select>
-              <input id="acc-pin" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="PIN (4 čísla)" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-xs font-extrabold" />
+        <div class="space-y-5">
+          <form onsubmit="saveAccount(event, '${editId || ''}')" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-extrabold uppercase text-slate-500">${editing ? 'Upravit účet' : 'Přidat nový účet'}</div>
+              ${editing ? `<button type="button" onclick="openAccountsModal()" class="text-xs font-bold text-alpine-600">Zrušit úpravu</button>` : ''}
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs">Přidat účet</button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="acc-name" type="text" required value="${esc(editing?.name || '')}" placeholder="Jméno" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-xs font-bold" />
+              <select id="acc-role" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-2.5 py-2 text-xs font-bold">
+                <option value="adult" ${(!editing || editing.role === 'adult') ? 'selected' : ''}>Dospělák</option>
+                <option value="admin" ${editing?.role === 'admin' ? 'selected' : ''}>Admin</option>
+              </select>
+              <input id="acc-pin" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required value="${esc(editing?.pin || '')}" placeholder="PIN (4 čísla)" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 text-xs font-extrabold" />
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold text-slate-500 mb-1.5">Barva v chatu</div>
+              <input type="hidden" id="acc-color" value="${selColor}" />
+              <div class="flex flex-wrap gap-2" id="acc-color-picker">
+                ${Object.entries(ACCOUNT_COLORS).map(([k, c]) => `
+                  <button type="button" onclick="selectAccColor('${k}')" data-color="${k}" class="w-7 h-7 rounded-full ${c.bg} transition ${k === selColor ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110' : 'opacity-70 hover:opacity-100'}"></button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold text-slate-500 mb-1.5">Avatar (emoji)</div>
+              <input type="hidden" id="acc-avatar" value="${selAvatar}" />
+              <div class="flex flex-wrap gap-1.5" id="acc-avatar-picker">
+                ${AVATAR_EMOJIS.map(em => `
+                  <button type="button" onclick="selectAccAvatar('${em}')" data-avatar="${em}" class="w-9 h-9 rounded-xl text-lg flex items-center justify-center border transition ${
+                    em === selAvatar ? 'bg-alpine-100 dark:bg-alpine-900/60 border-alpine-500 scale-105' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                  }">${em}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs">
+              ${editing ? 'Uložit změny' : 'Přidat účet'}
+            </button>
           </form>
 
           <div class="space-y-2">
-            ${accs.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím žádné účty.</p>` : accs.map(a => `
-              <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50">
-                <div>
-                  <div class="font-bold text-sm text-slate-900 dark:text-white">${esc(a.name)}</div>
-                  <div class="text-xs text-slate-500">Role: <strong>${a.role === 'admin' ? 'Admin' : 'Dospělák'}</strong> • PIN: <code class="font-extrabold text-alpine-600 dark:text-alpine-400">${esc(a.pin)}</code></div>
+            ${accs.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím žádné účty.</p>` : accs.map(a => {
+              const cm = ACCOUNT_COLORS[a.color] || ACCOUNT_COLORS.emerald;
+              return `
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50">
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full ${cm.bg} flex items-center justify-center text-lg shadow-xs shrink-0">${esc(a.avatar || '🏂')}</div>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900 dark:text-white">${esc(a.name)}</div>
+                      <div class="text-xs text-slate-500">
+                        <strong>${a.role === 'admin' ? 'Admin' : 'Dospělák'}</strong> • PIN: <code class="font-extrabold text-alpine-600 dark:text-alpine-400">${esc(a.pin)}</code>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="openAccountsModal('${a.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deleteAccount('${a.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
                 </div>
-                <button onclick="deleteAccount('${a.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
       `);
     };
 
-    window.addAccount = async function(e) {
+    window.selectAccColor = function(k) {
+      document.getElementById('acc-color').value = k;
+      document.querySelectorAll('#acc-color-picker button').forEach(btn => {
+        const isSel = btn.dataset.color === k;
+        const bg = ACCOUNT_COLORS[btn.dataset.color].bg;
+        btn.className = `w-7 h-7 rounded-full ${bg} transition ${isSel ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110' : 'opacity-70 hover:opacity-100'}`;
+      });
+    };
+
+    window.selectAccAvatar = function(em) {
+      document.getElementById('acc-avatar').value = em;
+      document.querySelectorAll('#acc-avatar-picker button').forEach(btn => {
+        const isSel = btn.dataset.avatar === em;
+        btn.className = `w-9 h-9 rounded-xl text-lg flex items-center justify-center border transition ${
+          isSel ? 'bg-alpine-100 dark:bg-alpine-900/60 border-alpine-500 scale-105' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+        }`;
+      });
+    };
+
+    window.saveAccount = async function(e, editId) {
       e.preventDefault();
-      await dbAdd('hory_accounts', 'accounts', {
+      const data = {
         tripCode: state.tripCode,
         name: document.getElementById('acc-name').value.trim(),
         role: document.getElementById('acc-role').value,
         pin: document.getElementById('acc-pin').value.trim(),
-      });
-      showToast('Účet přidán', 'success');
+        color: document.getElementById('acc-color').value,
+        avatar: document.getElementById('acc-avatar').value,
+      };
+      if (editId) await dbUpdate('accounts', editId, data);
+      else await dbAdd('accounts', data);
+      showToast(editId ? 'Účet upraven' : 'Účet přidán', 'success');
       openAccountsModal();
     };
 
     window.deleteAccount = async function(id) {
-      await dbDelete('hory_accounts', 'accounts', id);
+      await dbDelete('accounts', id);
       showToast('Účet smazán');
       openAccountsModal();
     };
 
     // =======================================================================
-    // TISK / OFFLINE ZÁLOHA (AUTA A DRUŽSTVA)
+    // TISKOVÝ PŘEHLED (OFFLINE ZÁLOHA AUT A DRUŽSTEV)
     // =======================================================================
     window.printOfflineBackup = function() {
       const vehicles = getVehicles();
@@ -2149,11 +2445,11 @@
 
       area.innerHTML = `
         <div style="font-family: Inter, sans-serif; color: #0f172a;">
-          <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 4px;">Hory – Přehled dopravy a družstev (${esc(state.tripCode)})</h1>
-          <p style="font-size: 12px; color: #475569; margin-bottom: 20px;">Vygenerováno: ${new Date().toLocaleString('cs-CZ')}</p>
+          <h1 style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Hory – Přehled dopravy a družstev (${esc(state.tripCode)})</h1>
+          <p style="font-size: 12px; color: #475569; margin-bottom: 18px;">Vygenerováno: ${new Date().toLocaleString('cs-CZ')}</p>
 
-          <h2 style="font-size: 16px; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px;">1. DOPRAVA (SKIBUSY A AUTA)</h2>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;">
+          <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px;">1. DOPRAVA (SKIBUSY A AUTA)</h2>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
             ${vehicles.map(v => {
               const pass = people.filter(p => p.vehicleId === v.id);
               return `
@@ -2168,7 +2464,7 @@
             }).join('')}
           </div>
 
-          <h2 style="font-size: 16px; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px;">2. DRUŽSTVA NA SVAHU</h2>
+          <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px;">2. DRUŽSTVA NA SVAHU</h2>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             ${teams.map(t => {
               const mem = people.filter(p => p.teamId === t.id);
@@ -2207,7 +2503,8 @@
       if (!val) return;
       state.tripCode = val;
       localStorage.setItem('hory_trip_code', val);
-      state.selectedDayId = null;
+      state.selectedDayName = null;
+      state.mapLoadError = false;
       closeModal();
       updateHeaderUserUI();
       renderLoginScreenIfNeeded();
@@ -2245,31 +2542,31 @@
         capacity: Number(document.getElementById('v-cap').value) || 5,
         note: document.getElementById('v-note').value.trim(),
       };
-      if (id) await dbUpdate('hory_vehicles', 'vehicles', id, data);
-      else await dbAdd('hory_vehicles', 'vehicles', { ...data, order: getVehicles().length + 1 });
+      if (id) await dbUpdate('vehicles', id, data);
+      else await dbAdd('vehicles', { ...data, order: getVehicles().length + 1 });
       closeModal();
       showToast('Vozidlo uloženo', 'success');
     };
 
     window.deleteVehicle = async function(id) {
       const passengers = getPeople().filter(p => p.vehicleId === id);
-      await Promise.all(passengers.map(p => dbUpdate('hory_people', 'people', p.id, { vehicleId: null, checkedIn: false })));
-      await dbDelete('hory_vehicles', 'vehicles', id);
+      await Promise.all(passengers.map(p => dbUpdate('people', p.id, { vehicleId: null, checkedIn: false })));
+      await dbDelete('vehicles', id);
       showToast('Vozidlo smazáno');
     };
 
     window.assignVehicle = async function(personId, vehicleId) {
-      await dbUpdate('hory_people', 'people', personId, { vehicleId: vehicleId || null, checkedIn: false });
+      await dbUpdate('people', personId, { vehicleId: vehicleId || null, checkedIn: false });
     };
 
     window.toggleCheckIn = async function(personId, checked) {
-      await dbUpdate('hory_people', 'people', personId, { checkedIn: checked });
+      await dbUpdate('people', personId, { checkedIn: checked });
     };
 
     window.resetAllCheckIn = async function() {
       const boarded = getPeople().filter(p => p.checkedIn);
       if (boarded.length === 0) return showToast('Nikdo není označený');
-      await Promise.all(boarded.map(p => dbUpdate('hory_people', 'people', p.id, { checkedIn: false })));
+      await Promise.all(boarded.map(p => dbUpdate('people', p.id, { checkedIn: false })));
       showToast('Nástup resetován', 'success');
     };
 
@@ -2328,29 +2625,29 @@
         leader: document.getElementById('t-leader').value.trim(),
         status: document.getElementById('t-status').value.trim(),
       };
-      if (id) await dbUpdate('hory_teams', 'teams', id, data);
-      else await dbAdd('hory_teams', 'teams', { ...data, order: getTeams().length + 1 });
+      if (id) await dbUpdate('teams', id, data);
+      else await dbAdd('teams', { ...data, order: getTeams().length + 1 });
       closeModal();
       showToast('Družstvo uloženo', 'success');
     };
 
     window.deleteTeam = async function(id) {
       const members = getPeople().filter(p => p.teamId === id);
-      await Promise.all(members.map(p => dbUpdate('hory_people', 'people', p.id, { teamId: null })));
-      await dbDelete('hory_teams', 'teams', id);
+      await Promise.all(members.map(p => dbUpdate('people', p.id, { teamId: null })));
+      await dbDelete('teams', id);
       showToast('Družstvo smazáno');
     };
 
     window.assignTeam = async function(personId, teamId) {
-      await dbUpdate('hory_people', 'people', personId, { teamId: teamId || null });
+      await dbUpdate('people', personId, { teamId: teamId || null });
     };
 
     window.setActiveGear = async function(personId, activeGear) {
-      await dbUpdate('hory_people', 'people', personId, { activeGear });
+      await dbUpdate('people', personId, { activeGear });
     };
 
     window.toggleAtChata = async function(personId, atChata) {
-      await dbUpdate('hory_people', 'people', personId, { atChata });
+      await dbUpdate('people', personId, { atChata });
       showToast(atChata ? 'Označeno: Dnes na chatě' : 'Vráceno na svah');
     };
 
@@ -2365,7 +2662,7 @@
     };
 
     window.updateTeamStatus = async function(teamId, status) {
-      await dbUpdate('hory_teams', 'teams', teamId, { status: status.trim() });
+      await dbUpdate('teams', teamId, { status: status.trim() });
       showToast('Poznámka uložena', 'success');
     };
 
@@ -2398,7 +2695,7 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Boty</label>
-              <input id="r-boot" type="text" placeholder="např. 39" value="${esc(r?.bootSize || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs font-semibold" />
+              <input id="r-boot" type="text" placeholder="39" value="${esc(r?.bootSize || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs font-semibold" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Váha</label>
@@ -2442,23 +2739,24 @@
         status: document.getElementById('r-status').value,
         note: document.getElementById('r-note').value.trim(),
       };
-      if (id) await dbUpdate('hory_rentals', 'rentals', id, data);
-      else await dbAdd('hory_rentals', 'rentals', data);
+      if (id) await dbUpdate('rentals', id, data);
+      else await dbAdd('rentals', data);
       closeModal();
       showToast('Výpůjčka uložena', 'success');
     };
 
     window.updateRentalStatus = async function(id, status) {
-      await dbUpdate('hory_rentals', 'rentals', id, { status });
+      await dbUpdate('rentals', id, { status });
       showToast('Stav aktualizován', 'success');
     };
 
     window.deleteRental = async function(id) {
-      await dbDelete('hory_rentals', 'rentals', id);
+      await dbDelete('rentals', id);
       showToast('Záznam smazán');
     };
 
-    window.selectDay = function(id) { state.selectedDayId = id; renderApp(); };
+    // Harmonogram
+    window.selectDay = function(dayName) { state.selectedDayName = dayName; renderApp(); };
 
     window.openDayModal = function() {
       openModal('Přidat den', `
@@ -2471,19 +2769,22 @@
 
     window.saveDay = async function(e) {
       e.preventDefault();
-      const res = await dbAdd('hory_days', 'days', {
-        tripCode: state.tripCode, name: document.getElementById('d-name').value.trim(), order: getDays().length + 1
-      });
-      if (res?.id) state.selectedDayId = res.id;
+      const name = document.getElementById('d-name').value.trim();
+      if (!name) return;
+      const days = getScheduleDays();
+      if (!days.includes(name)) days.push(name);
+      await dbSet('board', state.tripCode, { tripCode: state.tripCode, scheduleDays: days });
+      state.selectedDayName = name;
       closeModal();
       showToast('Den přidán', 'success');
     };
 
-    window.deleteDay = async function(dayId) {
-      const blocks = getSchedule().filter(b => b.dayId === dayId);
-      await Promise.all(blocks.map(b => dbDelete('hory_schedule', 'schedule', b.id)));
-      await dbDelete('hory_days', 'days', dayId);
-      state.selectedDayId = null;
+    window.deleteDay = async function(dayName) {
+      const blocks = getSchedule().filter(b => b.dayName === dayName);
+      await Promise.all(blocks.map(b => dbDelete('schedule', b.id)));
+      const days = getScheduleDays().filter(d => d !== dayName);
+      await dbSet('board', state.tripCode, { tripCode: state.tripCode, scheduleDays: days });
+      state.selectedDayName = days[0] || null;
       showToast('Den smazán');
     };
 
@@ -2494,7 +2795,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas od</label>
-              <input id="s-start" type="time" required value="${esc(b?.startTime || '08:30')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold" />
+              <input id="s-start" type="time" required value="${esc(b?.startTime || '08:15')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas do</label>
@@ -2522,25 +2823,25 @@
       e.preventDefault();
       const data = {
         tripCode: state.tripCode,
-        dayId: state.selectedDayId,
+        dayName: state.selectedDayName,
         startTime: document.getElementById('s-start').value,
         endTime: document.getElementById('s-end').value,
         title: document.getElementById('s-title').value.trim(),
         leader: document.getElementById('s-leader').value.trim(),
         note: document.getElementById('s-note').value.trim(),
       };
-      if (id) await dbUpdate('hory_schedule', 'schedule', id, data);
-      else await dbAdd('hory_schedule', 'schedule', { ...data, done: false });
+      if (id) await dbUpdate('schedule', id, data);
+      else await dbAdd('schedule', { ...data, done: false });
       closeModal();
       showToast('Blok uložen', 'success');
     };
 
     window.toggleScheduleDone = async function(id, done) {
-      await dbUpdate('hory_schedule', 'schedule', id, { done });
+      await dbUpdate('schedule', id, { done });
     };
 
     window.deleteScheduleBlock = async function(id) {
-      await dbDelete('hory_schedule', 'schedule', id);
+      await dbDelete('schedule', id);
       showToast('Blok smazán');
     };
 
@@ -2573,7 +2874,7 @@
             <input id="g-title" type="text" required value="${esc(g?.title || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div class="sm:col-span-1">
+            <div>
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Den (prázdné = Zásobník)</label>
               <input id="g-day" type="text" value="${esc(g?.dayName || '')}" placeholder="Den 1 – Sobota" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-2 text-xs font-semibold" />
             </div>
@@ -2638,17 +2939,17 @@
         rules: document.getElementById('g-rules').value.trim(),
         leader: document.getElementById('g-leader').value.trim(),
       };
-      if (id) await dbUpdate('hory_games', 'games', id, data);
+      if (id) await dbUpdate('games', id, data);
       else {
         const maxOrder = getGames().reduce((m, x) => Math.max(m, x.order || 0), 0);
-        await dbAdd('hory_games', 'games', { ...data, order: maxOrder + 1 });
+        await dbAdd('games', { ...data, order: maxOrder + 1 });
       }
       closeModal();
       showToast('Hra uložena', 'success');
     };
 
     window.toggleGameDone = async function(id, isDone) {
-      await dbUpdate('hory_games', 'games', id, { status: isDone ? 'odehrano' : 'naplanovano' });
+      await dbUpdate('games', id, { status: isDone ? 'odehrano' : 'naplanovano' });
     };
 
     window.moveGameInDay = async function(id, delta) {
@@ -2661,13 +2962,13 @@
       const a = dayItems[idx], b = dayItems[swapIdx];
       const orderA = a.order ?? idx + 1, orderB = b.order ?? swapIdx + 1;
       await Promise.all([
-        dbUpdate('hory_games', 'games', a.id, { order: orderB === orderA ? orderB + delta : orderB }),
-        dbUpdate('hory_games', 'games', b.id, { order: orderA }),
+        dbUpdate('games', a.id, { order: orderB === orderA ? orderB + delta : orderB }),
+        dbUpdate('games', b.id, { order: orderA }),
       ]);
     };
 
     window.deleteGame = async function(id) {
-      await dbDelete('hory_games', 'games', id);
+      await dbDelete('games', id);
       showToast('Hra smazána');
     };
 
@@ -2746,7 +3047,7 @@
 
           <div>
             <label class="block text-xs font-bold text-rose-600 dark:text-rose-400 uppercase mb-1">Zdravotní poznámka / omezení (skryté pro Hosta)</label>
-            <input id="p-health" type="text" value="${esc(p?.healthNote || '')}" placeholder="např. Inhalátor u sebe, celiakie, po zlomenině..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input id="p-health" type="text" value="${esc(p?.healthNote || '')}" placeholder="např. Inhalátor u sebe, celiakie..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
 
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Uložit osobu</button>
@@ -2780,14 +3081,14 @@
         gear, skill, skillLyze, skillSnb, activeGear,
         healthNote: document.getElementById('p-health').value.trim(),
       };
-      if (id) await dbUpdate('hory_people', 'people', id, data);
-      else await dbAdd('hory_people', 'people', { ...data, vehicleId: null, teamId: null, checkedIn: false, atChata: false });
+      if (id) await dbUpdate('people', id, data);
+      else await dbAdd('people', { ...data, vehicleId: null, teamId: null, checkedIn: false, atChata: false });
       closeModal();
       showToast('Osoba uložena', 'success');
     };
 
     window.deletePerson = async function(id) {
-      await dbDelete('hory_people', 'people', id);
+      await dbDelete('people', id);
       showToast('Osoba smazána');
     };
 
@@ -2851,7 +3152,7 @@
       e.preventDefault();
       const lines = document.getElementById('bulk-names').value.split('\n').map(s => s.trim()).filter(Boolean);
       const parsed = lines.map(parseBulkLine).filter(x => x.name);
-      await Promise.all(parsed.map(p => dbAdd('hory_people', 'people', {
+      await Promise.all(parsed.map(p => dbAdd('people', {
         tripCode: state.tripCode, ...p, vehicleId: null, teamId: null, checkedIn: false
       })));
       closeModal();
@@ -2876,16 +3177,12 @@
     window.clearTripData = async function() {
       closeModal();
       const tc = state.tripCode;
-      const pairs = [
-        ['hory_todos', 'todos'], ['hory_messages', 'messages'], ['hory_people', 'people'],
-        ['hory_vehicles', 'vehicles'], ['hory_teams', 'teams'], ['hory_rentals', 'rentals'],
-        ['hory_days', 'days'], ['hory_schedule', 'schedule'], ['hory_games', 'games'],
-      ];
-      for (const [col, key] of pairs) {
-        const items = state[key].filter(x => x.tripCode === tc);
-        await Promise.all(items.map(x => dbDelete(col, key, x.id)));
+      const cols = ['todos', 'chat', 'people', 'vehicles', 'teams', 'rentals', 'schedule', 'games'];
+      for (const col of cols) {
+        const items = state[col].filter(x => x.tripCode === tc);
+        await Promise.all(items.map(x => dbDelete(col, x.id)));
       }
-      state.selectedDayId = null;
+      state.selectedDayName = null;
       showToast(`Data akce ${tc} vymazána`, 'success');
     };
 
@@ -2893,58 +3190,65 @@
       const tc = state.tripCode;
       showToast('Načítám ukázková data...');
 
-      // Nástěnka
-      await dbSet('hory_boards', tc, {
+      // Nástěnka Herlíkovice – Bubákov
+      await dbSet('board', tc, {
         tripCode: tc,
-        radioChannel: 'Kanál 4 / Sub 2',
-        wifi: 'ChataHory / heslo: snih2026',
-        lastSkibus: '16:15 od lanovky',
-        sosMountain: '1210',
-        sosBus: '+420 777 123 456',
-        sosChata: '+420 602 987 654',
-        mapUrl: 'https://www.holidayinfo.cz/cs/winter',
-        webcamUrl: 'https://www.holidayinfo.cz/cs/cameras',
-        mapImageUrl: 'https://placehold.co/800x300/0272c7/ffffff?text=Mapa+sjezdovek+arealu'
+        morningDepartureTime: '08:15',
+        morningDepartureNote: 'Od chaty (skibusy)',
+        slopeMeetingTime: '15:30',
+        slopeMeetingNote: 'U dolní stanice lanovky Žalý',
+        slopeDepartureTime: '16:00',
+        slopeDepartureNote: 'Z parkoviště Herlíkovice',
+        mainLeaderName: 'Jan Mráz',
+        mainLeaderPhone: '+420 776 471 664',
+        mapUrl: 'mapa.jpg',
+        scheduleDays: ['Neděle – Svah', 'Pondělí – Svah'],
       });
 
-      // Účty (pokud chybí)
+      // Účty
+      let honzaId = state.session?.id || 'demo_honza';
+      let terkaId = 'demo_terka';
       if (getTripAccounts().length === 0) {
-        await dbAdd('hory_accounts', 'accounts', { tripCode: tc, name: 'Honza', role: 'admin', pin: '1234' });
-        await dbAdd('hory_accounts', 'accounts', { tripCode: tc, name: 'Terka', role: 'dospelak', pin: '2222' });
+        const a1 = await dbAdd('accounts', { tripCode: tc, name: 'Honza', role: 'admin', pin: '1234', color: 'emerald', avatar: '🏂' });
+        const a2 = await dbAdd('accounts', { tripCode: tc, name: 'Terka', role: 'adult', pin: '2222', color: 'violet', avatar: '🎿' });
+        if (a1?.id) honzaId = a1.id;
+        if (a2?.id) terkaId = a2.id;
       }
 
-      // Chat & To-Do
-      await dbAdd('hory_messages', 'messages', { tripCode: tc, author: 'Honza', text: 'Ahoj všem, sraz u skibusu zítra v 8:10!', important: false, createdAt: Date.now() - 3600000 });
-      await dbAdd('hory_messages', 'messages', { tripCode: tc, author: 'Terka', text: 'POZOR: Horní kotva zavřená kvůli větru, jezdíme jen na sedačce.', important: true, createdAt: Date.now() - 1200000 });
-      await dbAdd('hory_todos', 'todos', { tripCode: tc, text: 'Vyzvednout skipasy na pokladně', done: false, createdBy: 'Honza', createdAt: Date.now() });
-      await dbAdd('hory_todos', 'todos', { tripCode: tc, text: 'Zkontrolovat baterky ve vysílačkách', done: true, createdBy: 'Honza', doneBy: 'Terka', createdAt: Date.now() - 500000 });
+      // WhatsApp ukázkový chat
+      const now = Date.now();
+      await dbAdd('chat', { tripCode: tc, authorId: honzaId, authorName: 'Honza', authorColor: 'emerald', authorAvatar: '🏂', text: 'Ahoj všem, zítra ráno vyjíždíme v 8:15 od chaty, ať jsme na Žalém mezi prvními!', important: false, createdAt: now - 3600000 });
+      await dbAdd('chat', { tripCode: tc, authorId: terkaId, authorName: 'Terka', authorColor: 'violet', authorAvatar: '🎿', text: 'POZOR: Kotva na Bubákově má technickou pauzu, přesouváme začátečníky na dětský pás.', important: true, createdAt: now - 1200000 });
+
+      // To-Do
+      await dbAdd('todos', { tripCode: tc, text: 'Vyzvednout skupinové skipasy na pokladně Herlíkovice', done: false, createdBy: 'Honza', doneBy: null, createdAt: now });
+      await dbAdd('todos', { tripCode: tc, text: 'Domluvit čas odjezdu se skibusem', done: true, createdBy: 'Honza', doneBy: 'Terka', createdAt: now - 600000 });
 
       // Vozidla & Družstva
-      const v1 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Skibus 1', capacity: 8, note: 'Odjezd 8:15', order: 1 });
-      const v2 = await dbAdd('hory_vehicles', 'vehicles', { tripCode: tc, name: 'Auto – Honza', capacity: 5, note: 'Střešní box na lyže', order: 2 });
+      const v1 = await dbAdd('vehicles', { tripCode: tc, name: 'Skibus 1', capacity: 15, note: 'Odjezd 8:15', order: 1 });
+      const v2 = await dbAdd('vehicles', { tripCode: tc, name: 'Auto – Honza', capacity: 5, note: 'Střešní box na lyže', order: 2 });
 
-      const t1 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Červení (Mix)', color: 'red', leader: 'Honza', status: 'Červená sjezdovka, oběd 12:00', order: 1 });
-      const t2 = await dbAdd('hory_teams', 'teams', { tripCode: tc, name: 'Fialoví (SNB)', color: 'purple', leader: 'Terka', status: 'Dětská poma', order: 2 });
+      const t1 = await dbAdd('teams', { tripCode: tc, name: 'Červení (Mix)', color: 'red', leader: 'Honza', status: 'Sjezdovka č. 1, oběd 12:00 u bufetu', order: 1 });
+      const t2 = await dbAdd('teams', { tripCode: tc, name: 'Fialoví (SNB)', color: 'purple', leader: 'Terka', status: 'Bubákov – modrá', order: 2 });
 
       // Lidé
-      const p1 = await dbAdd('hory_people', 'people', { tripCode: tc, name: 'Honza Mráz', role: 'dospelak', gear: 'oboje', skill: 'umi', skillLyze: 'umi', skillSnb: 'umi', activeGear: 'snb', vehicleId: v1.id, teamId: t1.id, checkedIn: true, atChata: false, healthNote: '' });
-      const p2 = await dbAdd('hory_people', 'people', { tripCode: tc, name: 'Filip Sršeň', role: 'dite', gear: 'oboje', skill: 'umi', skillLyze: 'umi', skillSnb: 'stalo', activeGear: 'lyze', vehicleId: v1.id, teamId: t1.id, checkedIn: true, atChata: false, healthNote: 'Astma – inhalátor u sebe' });
-      const p3 = await dbAdd('hory_people', 'people', { tripCode: tc, name: 'Kryštof Klimt', role: 'dite', gear: 'lyze', skill: 'neumi', skillLyze: 'neumi', skillSnb: null, activeGear: 'lyze', vehicleId: v2.id, teamId: t1.id, checkedIn: false, atChata: true, healthNote: 'Astma – SOS Ventolin' });
-      const p4 = await dbAdd('hory_people', 'people', { tripCode: tc, name: 'David Kampoš', role: 'dite', gear: 'snb', skill: 'neumi', skillLyze: null, skillSnb: 'neumi', activeGear: 'snb', vehicleId: v2.id, teamId: t2.id, checkedIn: true, atChata: false, healthNote: '' });
+      const p1 = await dbAdd('people', { tripCode: tc, name: 'Jan Mráz', role: 'dospelak', gear: 'oboje', skill: 'umi', skillLyze: 'umi', skillSnb: 'umi', activeGear: 'snb', vehicleId: v1.id, teamId: t1.id, checkedIn: true, atChata: false, healthNote: '' });
+      const p2 = await dbAdd('people', { tripCode: tc, name: 'Filip Sršeň', role: 'dite', gear: 'oboje', skill: 'umi', skillLyze: 'umi', skillSnb: 'stalo', activeGear: 'lyze', vehicleId: v1.id, teamId: t1.id, checkedIn: true, atChata: false, healthNote: 'Astma – inhalátor u sebe' });
+      const p3 = await dbAdd('people', { tripCode: tc, name: 'Kryštof Klimt', role: 'dite', gear: 'lyze', skill: 'neumi', skillLyze: 'neumi', skillSnb: null, activeGear: 'lyze', vehicleId: v2.id, teamId: t1.id, checkedIn: false, atChata: true, healthNote: 'Astma – SOS Ventolin' });
+      const p4 = await dbAdd('people', { tripCode: tc, name: 'David Kampoš', role: 'dite', gear: 'snb', skill: 'neumi', skillLyze: null, skillSnb: 'neumi', activeGear: 'snb', vehicleId: v2.id, teamId: t2.id, checkedIn: true, atChata: false, healthNote: '' });
 
       // Půjčovna
-      await dbAdd('hory_rentals', 'rentals', { tripCode: tc, personId: p3.id, personName: 'Kryštof Klimt', items: ['lyze', 'boty', 'helma'], bootSize: '37', weight: '54 kg', height: '152 cm', status: 'seridit', note: 'Dotáhnout vázání' });
+      await dbAdd('rentals', { tripCode: tc, personId: p3.id, personName: 'Kryštof Klimt', items: ['lyze', 'boty', 'helma'], bootSize: '37', weight: '54 kg', height: '152 cm', status: 'seridit', note: 'Dotáhnout vázání' });
 
       // Harmonogram
-      const d1 = await dbAdd('hory_days', 'days', { tripCode: tc, name: 'Neděle – Svah', order: 1 });
-      state.selectedDayId = d1.id;
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d1.id, startTime: '08:15', endTime: '12:00', title: 'Dopolední svah', leader: 'Všichni', note: 'Odjezd skibusem', done: false });
-      await dbAdd('hory_schedule', 'schedule', { tripCode: tc, dayId: d1.id, startTime: '19:30', endTime: '21:00', title: 'Večerní etapa', leader: 'Terka', note: 'Společenská místnost', done: false });
+      state.selectedDayName = 'Neděle – Svah';
+      await dbAdd('schedule', { tripCode: tc, dayName: 'Neděle – Svah', startTime: '08:15', endTime: '12:00', title: 'Dopolední lyžování', leader: 'Všichni', note: 'Odjezd skibusem na Herlíkovice', done: false });
+      await dbAdd('schedule', { tripCode: tc, dayName: 'Neděle – Svah', startTime: '19:30', endTime: '21:00', title: 'Večerní etapa', leader: 'Terka', note: 'Společenská místnost', done: false });
 
-      // Hry (s více štítky)
-      await dbAdd('hory_games', 'games', { tripCode: tc, title: 'Otevření horské kroniky', dayName: 'Den 1 – Sobota', timeBlock: 'Večer 19:30', duration: '45 min', tags: ['pribeh', 'vecer', 'dovnit'], status: 'odehrano', order: 1, material: 'Kronika, svíčky, šátky', rules: 'Úvodní scénka a rozdělení do týmů.', leader: 'Honza' });
-      await dbAdd('hory_games', 'games', { tripCode: tc, title: 'Sněhová šifrovačka', dayName: 'Den 2 – Neděle', timeBlock: 'Odpoledne 16:00', duration: '60 min', tags: ['pribeh', 'ven', 'behacka'], status: 'naplanovano', order: 2, material: 'Zalaminované šifry, tužky', rules: 'Hledání stanovišť kolem chaty.', leader: 'Terka' });
-      await dbAdd('hory_games', 'games', { tripCode: tc, title: 'Městečko Palermo', dayName: '', timeBlock: '', duration: '25 min', tags: ['zaloha', 'dovnit', 'klidna'], status: 'naplanovano', order: 10, material: 'Kartičky rolí', rules: 'Záložní hra při špatném počasí.', leader: 'Terka' });
+      // Hry
+      await dbAdd('games', { tripCode: tc, title: 'Otevření horské kroniky', dayName: 'Den 1 – Sobota', timeBlock: 'Večer 19:30', duration: '45 min', tags: ['pribeh', 'vecer', 'dovnit'], status: 'odehrano', order: 1, material: 'Kronika, svíčky, šátky', rules: 'Úvodní scénka a rozdělení do týmů.', leader: 'Honza' });
+      await dbAdd('games', { tripCode: tc, title: 'Sněhová šifrovačka', dayName: 'Den 2 – Neděle', timeBlock: 'Odpoledne 16:30', duration: '60 min', tags: ['pribeh', 'ven', 'behacka'], status: 'naplanovano', order: 2, material: 'Zalaminované šifry, tužky', rules: 'Hledání stanovišť kolem chaty.', leader: 'Terka' });
+      await dbAdd('games', { tripCode: tc, title: 'Městečko Palermo', dayName: '', timeBlock: '', duration: '25 min', tags: ['zaloha', 'dovnit', 'klidna'], status: 'naplanovano', order: 10, material: 'Kartičky rolí', rules: 'Záložní hra při špatném počasí.', leader: 'Terka' });
 
       showToast('Ukázková data načtena!', 'success');
     };
