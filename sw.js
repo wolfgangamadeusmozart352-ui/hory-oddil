@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hory-organizer-v1';
+const CACHE_NAME = 'hory-organizer-v2';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,5 +32,52 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+// Příjem Push notifikací na pozadí (Android + iPhone PWA)
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { data: { body: event.data ? event.data.text() : '' } };
+  }
+  const data = payload.data || {};
+  const notif = payload.notification || {};
+  const isImportant = data.important === '1';
+  const title = data.title || notif.title || 'Hory – Nová zpráva';
+  const body = data.body || notif.body || 'Máš novou zprávu v týmovém chatu.';
+  const targetUrl = data.url || './?tab=chat';
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: isImportant ? 'hory-important-' + Date.now() : 'hory-chat',
+      renotify: true,
+      requireInteraction: isImportant,
+      data: { url: targetUrl }
+    })
+  );
+});
+
+// Kliknutí na notifikaci otevře rovnou Chat
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || './?tab=chat';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.postMessage({ type: 'OPEN_CHAT' });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });
