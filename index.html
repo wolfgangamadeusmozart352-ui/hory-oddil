@@ -1066,8 +1066,9 @@
 
     function getServiceWorkerContent() {
       return [
-        "const CACHE_NAME = 'hory-organizer-v3';",
+        "const CACHE_NAME = 'hory-organizer-v4';",
         "const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];",
+        "const CACHE_FIRST_FILES = ['/manifest.json', '/icon-192.png', '/icon-512.png', '/badge-96.png'];",
         "",
         "self.addEventListener('install', (event) => {",
         "  event.waitUntil(",
@@ -1089,6 +1090,24 @@
         "  if (event.request.method !== 'GET') return;",
         "  const url = new URL(event.request.url);",
         "  if (url.origin !== self.location.origin) return;",
+        "",
+        "  // Ikony a badge bereme rovnou z mezipaměti (notifikace na slabém signálu se nezdržují)",
+        "  const isStaticAsset = CACHE_FIRST_FILES.some((f) => url.pathname.endsWith(f));",
+        "  if (isStaticAsset) {",
+        "    event.respondWith(",
+        "      caches.match(event.request).then((cached) => {",
+        "        if (cached) return cached;",
+        "        return fetch(event.request).then((response) => {",
+        "          if (response && response.status === 200) {",
+        "            const clone = response.clone();",
+        "            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));",
+        "          }",
+        "          return response;",
+        "        });",
+        "      })",
+        "    );",
+        "    return;",
+        "  }",
         "",
         "  event.respondWith(",
         "    fetch(event.request)",
@@ -1117,15 +1136,17 @@
         "  const title = data.title || notif.title || 'Hory – Nová zpráva';",
         "  const body = data.body || notif.body || 'Máš novou zprávu v týmovém chatu.';",
         "  const targetUrl = data.url || './?tab=chat';",
+        "  const msgTag = data.msgId ? ('hory-chat-' + data.msgId) : ('hory-chat-' + Date.now());",
         "",
         "  event.waitUntil(",
         "    self.registration.showNotification(title, {",
         "      body,",
         "      icon: './icon-192.png',",
         "      badge: './badge-96.png',",
-        "      tag: isImportant ? 'hory-important-' + Date.now() : 'hory-chat',",
+        "      tag: msgTag,",
         "      renotify: true,",
         "      requireInteraction: isImportant,",
+        "      vibrate: isImportant ? [250, 100, 250, 100, 250] : [180, 80, 180],",
         "      data: { url: targetUrl }",
         "    })",
         "  );",
@@ -1205,7 +1226,7 @@
             <button onclick="downloadPwaFile('sw')" class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-500 text-left transition">
               <div>
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white">2. sw.js</div>
-                <div class="text-[11px] text-slate-400">Service Worker (PWA + Push)</div>
+                <div class="text-[11px] text-slate-400">Service Worker v4 (rychlý Push)</div>
               </div>
               <i data-lucide="download" class="w-4 h-4 text-alpine-600 shrink-0"></i>
             </button>
@@ -1244,7 +1265,7 @@
     };
 
     // -----------------------------------------------------------------------
-    // PUSH NOTIFIKACE (FCM + GOOGLE APPS SCRIPT POŠŤÁK)
+    // PUSH NOTIFIKACE (FCM + CLOUDFLARE WORKER POŠŤÁK)
     // -----------------------------------------------------------------------
     function getTokenDocId(tok) {
       return (tok.slice(0, 24) + '_' + tok.slice(-48)).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1263,123 +1284,216 @@
       return ok;
     }
 
-    function getAppsScriptCode() {
+    function getCloudflareWorkerCode() {
       return [
         '// =====================================================================',
-        '// HORY – PUSH POŠŤÁK (Google Apps Script -> Firebase Cloud Messaging v1)',
+        '// HORY – RYCHLÝ PUSH POŠŤÁK (Cloudflare Worker -> FCM v1)',
         '// =====================================================================',
         '// 1. Otevři stažený .json soubor z Firebase (Service Account).',
         '// 2. Do uvozovek níže vlož hodnoty "client_email" a "private_key".',
-        '// 3. Nasadit -> Nové nasazení -> Webová aplikace',
-        '//    (Spustit jako: Já | Kdo má přístup: Kdokoli).',
+        '// 3. Klikni na Deploy a zkopíruj URL Workeru do aplikace.',
         '// =====================================================================',
         '',
-        'var PROJECT_ID   = "hory-oddil";',
-        'var CLIENT_EMAIL = "SEM_VLOZ_CLIENT_EMAIL_Z_JSONU";',
-        'var PRIVATE_KEY  = "SEM_VLOZ_PRIVATE_KEY_Z_JSONU";',
+        'const PROJECT_ID   = "hory-oddil";',
+        'const CLIENT_EMAIL = "SEM_VLOZ_CLIENT_EMAIL_Z_JSONU";',
+        'const PRIVATE_KEY  = "SEM_VLOZ_PRIVATE_KEY_Z_JSONU";',
         '',
-        'function doGet() {',
-        '  return ContentService.createTextOutput("Hory Push Postak bezi OK!")',
-        '    .setMimeType(ContentService.MimeType.TEXT);',
-        '}',
+        'const CORS_HEADERS = {',
+        "  'Access-Control-Allow-Origin': '*',",
+        "  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',",
+        "  'Access-Control-Allow-Headers': 'Content-Type',",
+        '};',
         '',
-        'function doPost(e) {',
-        '  try {',
-        '    var body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");',
-        '    var tokens = body.tokens || [];',
-        '    if (!tokens.length) return jsonResp({ ok: true, sent: 0 });',
+        'let cachedAccessToken = null;',
+        'let cachedTokenExp = 0;',
+        'let cachedCryptoKey = null;',
         '',
-        '    var accessToken = getAccessToken_();',
-        '    var url = "https://fcm.googleapis.com/v1/projects/" + PROJECT_ID + "/messages:send";',
-        '    var sent = 0;',
-        '    var failed = [];',
-        '',
-        '    for (var i = 0; i < tokens.length; i++) {',
-        '      var token = tokens[i];',
-        '      if (!token) continue;',
-        '',
-        '      var fcmPayload = {',
-        '        message: {',
-        '          token: token,',
-        '          data: {',
-        '            title: String(body.title || "Hory – Chat"),',
-        '            body: String(body.body || "Nová zpráva v chatu"),',
-        '            important: body.important ? "1" : "0",',
-        '            tripCode: String(body.tripCode || ""),',
-        '            url: String(body.url || "./?tab=chat")',
-        '          },',
-        '          webpush: {',
-        '            headers: { Urgency: "high", TTL: "86400" }',
-        '          }',
-        '        }',
-        '      };',
-        '',
-        '      var res = UrlFetchApp.fetch(url, {',
-        '        method: "post",',
-        '        contentType: "application/json",',
-        '        headers: { Authorization: "Bearer " + accessToken },',
-        '        payload: JSON.stringify(fcmPayload),',
-        '        muteHttpExceptions: true',
+        'export default {',
+        '  async fetch(request) {',
+        "    if (request.method === 'OPTIONS') {",
+        '      return new Response(null, { headers: CORS_HEADERS });',
+        '    }',
+        "    if (request.method === 'GET') {",
+        "      return new Response('Hory Push Worker bezi OK!', {",
+        "        headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain;charset=utf-8' }",
         '      });',
-        '',
-        '      var code = res.getResponseCode();',
-        '      if (code >= 200 && code < 300) sent++;',
-        '      else failed.push({ code: code, error: res.getContentText() });',
+        '    }',
+        "    if (request.method !== 'POST') {",
+        "      return jsonResp({ ok: false, error: 'Use POST' }, 405);",
         '    }',
         '',
-        '    return jsonResp({ ok: true, sent: sent, failedCount: failed.length, failed: failed });',
-        '  } catch (err) {',
-        '    return jsonResp({ ok: false, error: String(err) });',
+        '    const startedAt = Date.now();',
+        '    try {',
+        '      const body = await request.json();',
+        '      const tokens = Array.from(new Set((body.tokens || []).filter(Boolean)));',
+        '      if (!tokens.length) {',
+        '        return jsonResp({ ok: true, sent: 0, failedCount: 0, deadTokens: [], elapsedMs: 0 });',
+        '      }',
+        '',
+        '      const accessToken = await getAccessToken();',
+        "      const url = 'https://fcm.googleapis.com/v1/projects/' + PROJECT_ID + '/messages:send';",
+        '      const msgId = String(body.msgId || Date.now());',
+        '',
+        '      // Paralelní odeslání na všechna zařízení najednou',
+        '      const results = await Promise.all(tokens.map(async (token) => {',
+        '        const fcmPayload = {',
+        '          message: {',
+        '            token,',
+        '            data: {',
+        "              title: String(body.title || 'Hory – Chat'),",
+        "              body: String(body.body || 'Nová zpráva v chatu'),",
+        "              important: body.important ? '1' : '0',",
+        "              tripCode: String(body.tripCode || ''),",
+        '              msgId,',
+        "              url: String(body.url || './?tab=chat')",
+        '            },',
+        '            webpush: {',
+        "              headers: { Urgency: 'high', TTL: '86400' }",
+        '            }',
+        '          }',
+        '        };',
+        '',
+        '        const res = await fetch(url, {',
+        "          method: 'POST',",
+        '          headers: {',
+        "            'Authorization': 'Bearer ' + accessToken,",
+        "            'Content-Type': 'application/json'",
+        '          },',
+        '          body: JSON.stringify(fcmPayload)',
+        '        });',
+        '',
+        '        if (res.ok) return { ok: true, token };',
+        '        const errText = await res.text();',
+        "        const isDead = res.status === 404 || res.status === 410 || errText.includes('UNREGISTERED') || errText.includes('NOT_FOUND');",
+        '        return { ok: false, token, isDead, code: res.status, error: errText };',
+        '      }));',
+        '',
+        '      const sent = results.filter((r) => r.ok).length;',
+        '      const failed = results.filter((r) => !r.ok).map((r) => ({ code: r.code, error: r.error }));',
+        '      const deadTokens = results.filter((r) => !r.ok && r.isDead).map((r) => r.token);',
+        '',
+        '      return jsonResp({',
+        '        ok: true,',
+        '        sent,',
+        '        failedCount: failed.length,',
+        '        deadTokens,',
+        '        elapsedMs: Date.now() - startedAt,',
+        '        failed',
+        '      });',
+        '    } catch (err) {',
+        '      return jsonResp({ ok: false, error: String(err) }, 500);',
+        '    }',
         '  }',
-        '}',
+        '};',
         '',
-        'function getAccessToken_() {',
-        '  var cache = CacheService.getScriptCache();',
-        '  var cached = cache.get("fcm_access_token");',
-        '  if (cached) return cached;',
+        'async function getAccessToken() {',
+        '  const now = Math.floor(Date.now() / 1000);',
+        '  if (cachedAccessToken && cachedTokenExp > now + 300) return cachedAccessToken;',
         '',
-        '  var now = Math.floor(Date.now() / 1000);',
-        '  var header = base64Url_(JSON.stringify({ alg: "RS256", typ: "JWT" }));',
-        '  var claim = base64Url_(JSON.stringify({',
+        '  if (!cachedCryptoKey) {',
+        '    cachedCryptoKey = await crypto.subtle.importKey(',
+        "      'pkcs8',",
+        '      pemToArrayBuffer(PRIVATE_KEY),',
+        "      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },",
+        '      false,',
+        "      ['sign']",
+        '    );',
+        '  }',
+        '',
+        "  const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));",
+        '  const claim = base64Url(JSON.stringify({',
         '    iss: CLIENT_EMAIL,',
-        '    scope: "https://www.googleapis.com/auth/firebase.messaging",',
-        '    aud: "https://oauth2.googleapis.com/token",',
+        "    scope: 'https://www.googleapis.com/auth/firebase.messaging',",
+        "    aud: 'https://oauth2.googleapis.com/token',",
         '    exp: now + 3600,',
         '    iat: now',
         '  }));',
+        "  const signingInput = header + '.' + claim;",
+        '  const sig = await crypto.subtle.sign(',
+        "    'RSASSA-PKCS1-v1_5',",
+        '    cachedCryptoKey,',
+        '    new TextEncoder().encode(signingInput)',
+        '  );',
+        "  const jwt = signingInput + '.' + base64Url(sig);",
         '',
-        '  var signingInput = header + "." + claim;',
-        '  var key = PRIVATE_KEY.replace(/\\\\n/g, "\\n");',
-        '  var sigBytes = Utilities.computeRsaSha256Signature(signingInput, key);',
-        '  var jwt = signingInput + "." + base64Url_(sigBytes);',
-        '',
-        '  var resp = UrlFetchApp.fetch("https://oauth2.googleapis.com/token", {',
-        '    method: "post",',
-        '    payload: {',
-        '      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",',
+        "  const resp = await fetch('https://oauth2.googleapis.com/token', {",
+        "    method: 'POST',",
+        "    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },",
+        '    body: new URLSearchParams({',
+        "      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',",
         '      assertion: jwt',
-        '    },',
-        '    muteHttpExceptions: true',
+        '    })',
         '  });',
         '',
-        '  var data = JSON.parse(resp.getContentText());',
-        '  if (!data.access_token) throw new Error("OAuth chyba: " + resp.getContentText());',
-        '  cache.put("fcm_access_token", data.access_token, 3000);',
-        '  return data.access_token;',
+        '  const data = await resp.json();',
+        "  if (!data.access_token) throw new Error('OAuth chyba: ' + JSON.stringify(data));",
+        '  cachedAccessToken = data.access_token;',
+        '  cachedTokenExp = now + (data.expires_in || 3600);',
+        '  return cachedAccessToken;',
         '}',
         '',
-        'function base64Url_(input) {',
-        '  var enc = (typeof input === "string")',
-        '    ? Utilities.base64EncodeWebSafe(input, Utilities.Charset.UTF_8)',
-        '    : Utilities.base64EncodeWebSafe(input);',
-        '  return enc.replace(/=+$/, "");',
+        'function pemToArrayBuffer(pem) {',
+        '  const clean = pem',
+        "    .replace(/\\\\n/g, '\\n')",
+        "    .replace(/-----BEGIN PRIVATE KEY-----/g, '')",
+        "    .replace(/-----END PRIVATE KEY-----/g, '')",
+        "    .replace(/\\s+/g, '');",
+        '  const bin = atob(clean);',
+        '  const bytes = new Uint8Array(bin.length);',
+        '  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);',
+        '  return bytes.buffer;',
         '}',
         '',
-        'function jsonResp(obj) {',
-        '  return ContentService.createTextOutput(JSON.stringify(obj))',
-        '    .setMimeType(ContentService.MimeType.JSON);',
+        'function base64Url(input) {',
+        "  const bytes = (typeof input === 'string') ? new TextEncoder().encode(input) : new Uint8Array(input);",
+        "  let bin = '';",
+        '  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);',
+        "  return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+        '}',
+        '',
+        'function jsonResp(obj, status = 200) {',
+        '  return new Response(JSON.stringify(obj), {',
+        '    status,',
+        "    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }",
+        '  });',
         '}'
       ].join('\n');
+    }
+
+    async function sendPushWithRetry(endpoint, payloadObj) {
+      const bodyStr = JSON.stringify(payloadObj);
+      const opts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr,
+        keepalive: bodyStr.length < 60000,
+      };
+
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(endpoint, opts);
+          if (!res.ok && res.status >= 500 && attempt === 0) {
+            await new Promise(r => setTimeout(r, 600));
+            continue;
+          }
+          const data = await res.json().catch(() => null);
+          return { res, data };
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 600));
+          }
+        }
+      }
+      throw lastErr || new Error('Odeslání notifikace selhalo');
+    }
+
+    async function cleanupDeadPushTokens(deadTokens) {
+      if (!Array.isArray(deadTokens) || deadTokens.length === 0) return;
+      await Promise.all(
+        deadTokens.map(tok => dbDelete('pushTokens', getTokenDocId(tok)).catch(() => {}))
+      );
     }
 
     async function ensureFcmToken() {
@@ -1484,15 +1598,15 @@
       openPushModal();
     };
 
-    window.copyAppsScriptCode = function() {
-      const ok = copyTextToClipboard(getAppsScriptCode());
-      showToast(ok ? 'Kód pro Google Apps Script zkopírován!' : 'Nepodařilo se zkopírovat', ok ? 'success' : 'error');
+    window.copyWorkerCode = function() {
+      const ok = copyTextToClipboard(getCloudflareWorkerCode());
+      showToast(ok ? 'Kód pro Cloudflare Worker zkopírován!' : 'Nepodařilo se zkopírovat', ok ? 'success' : 'error');
     };
 
     window.sendTestPushToSelf = async function() {
       const endpoint = state.board?.pushEndpointUrl?.trim();
       if (!endpoint) {
-        showToast('Admin musí nejprve vložit URL z Google Apps Scriptu', 'error');
+        showToast('Admin musí nejprve vložit URL z Cloudflare Workeru', 'error');
         return;
       }
       if (!state.pushToken || state.pushMode === 'off') {
@@ -1501,33 +1615,34 @@
       }
       try {
         showToast('Odesílám testovací notifikaci...');
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            tokens: [state.pushToken],
-            title: `🔔 Test notifikací (${state.tripCode})`,
-            body: `Ahoj ${state.session?.name || ''}, push notifikace fungují na jedničku!`,
-            important: false,
-            tripCode: state.tripCode,
-            url: './?tab=chat',
-          }),
+        const t0 = performance.now();
+        const { res, data } = await sendPushWithRetry(endpoint, {
+          tokens: [state.pushToken],
+          title: `🔔 Test notifikací (${state.tripCode})`,
+          body: `Ahoj ${state.session?.name || ''}, push notifikace fungují na jedničku!`,
+          important: false,
+          tripCode: state.tripCode,
+          msgId: `test-${Date.now()}`,
+          url: './?tab=chat',
         });
-        const data = await res.json().catch(() => null);
-        if (data && data.ok === false) {
-          showToast(`Chyba Apps Scriptu: ${data.error || 'zkontroluj klíče'}`, 'error');
+        const ms = Math.round(performance.now() - t0);
+        if (data?.deadTokens?.length) {
+          cleanupDeadPushTokens(data.deadTokens);
+          showToast('Token vypršel – vypni a znovu zapni notifikace', 'error');
+        } else if (!res.ok || (data && data.ok === false)) {
+          showToast(`Chyba Workeru: ${data?.error || 'HTTP ' + res.status}`, 'error');
         } else if (data && data.failedCount > 0) {
           showToast('Odesílač hlásí chybu klíče nebo tokenu', 'error');
         } else {
-          showToast('Test odeslán! Za chvilku by měl pípnout telefon.', 'success');
+          showToast(`Test odeslán za ${ms} ms! Telefon by měl hned pípnout.`, 'success');
         }
       } catch (err) {
         console.error('Test push chyba:', err);
-        showToast('Nepodařilo se spojit s Apps Script URL', 'error');
+        showToast('Nepodařilo se spojit s URL odesílače', 'error');
       }
     };
 
-    async function triggerChatPushNotifications(msgPayload) {
+    async function triggerChatPushNotifications(msgPayload, msgId = null) {
       const endpoint = state.board?.pushEndpointUrl?.trim();
       if (!endpoint) return;
 
@@ -1550,18 +1665,18 @@
       const title = `${isImp ? '❗ DŮLEŽITÉ – ' : ''}${msgPayload.authorName || 'Dospělák'} (${state.tripCode})`;
 
       try {
-        await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            tokens,
-            title,
-            body: body.slice(0, 160),
-            important: isImp,
-            tripCode: state.tripCode,
-            url: './?tab=chat',
-          }),
+        const { data } = await sendPushWithRetry(endpoint, {
+          tokens,
+          title,
+          body: body.slice(0, 160),
+          important: isImp,
+          tripCode: state.tripCode,
+          msgId: msgId || String(msgPayload.createdAt || Date.now()),
+          url: './?tab=chat',
         });
+        if (data?.deadTokens?.length) {
+          cleanupDeadPushTokens(data.deadTokens);
+        }
       } catch (err) {
         console.warn('Odeslání push notifikací selhalo:', err);
       }
@@ -1607,6 +1722,10 @@
             ${modeCard('off', '🔕', 'Vypnuto', 'Žádné vyskakovací notifikace na tomto zařízení.')}
           </div>
 
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>Tip pro Android / Samsung:</strong> Aby oznámení nechodila až po odemčení, nastav v mobilu u <strong>Hory</strong> i <strong>Chrome</strong>: <em>Nastavení → Aplikace → Baterie → Bez omezení</em>.
+          </div>
+
           ${(state.pushMode !== 'off' && endpoint) ? `
             <button type="button" onclick="sendTestPushToSelf()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition">
               <i data-lucide="send" class="w-3.5 h-3.5"></i>
@@ -1617,16 +1736,16 @@
           ${isAdmin() ? `
             <div class="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-extrabold uppercase text-alpine-600 dark:text-alpine-400">Admin: Odesílač (Apps Script)</div>
+                <div class="text-xs font-extrabold uppercase text-alpine-600 dark:text-alpine-400">Admin: Odesílač (Cloudflare Worker)</div>
                 <span class="text-[11px] font-bold text-slate-500">${activeDevices.length} aktivních zařízení</span>
               </div>
 
               <form onsubmit="savePushEndpoint(event)" class="space-y-2">
-                <input id="push-endpoint-input" type="url" value="${esc(endpoint)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs font-mono" />
+                <input id="push-endpoint-input" type="url" value="${esc(endpoint)}" placeholder="https://hory-push.tvoje-jmeno.workers.dev" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs font-mono" />
                 <div class="flex gap-2">
-                  <button type="button" onclick="copyAppsScriptCode()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5">
+                  <button type="button" onclick="copyWorkerCode()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5">
                     <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    Zkopírovat Apps Script
+                    Zkopírovat Worker
                   </button>
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold">Uložit URL</button>
                 </div>
@@ -1634,7 +1753,7 @@
             </div>
           ` : (!endpoint ? `
             <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold text-center">
-              Admin ještě nedokončil napojení odesílače (Google Apps Script).
+              Admin ještě nedokončil napojení odesílače (Cloudflare Worker).
             </p>
           ` : '')}
         </div>
@@ -1913,6 +2032,7 @@
         important: state.chatImportant,
         createdAt: Date.now(),
       };
+      const pushMsgId = String(payload.createdAt);
 
       state.chatDraft = '';
       state.chatPendingImage = null;
@@ -1920,10 +2040,18 @@
       if (inp) inp.value = '';
 
       try {
-        await dbAdd('chat', payload);
-        markChatAsRead();
-        scrollChatToBottom();
-        triggerChatPushNotifications(payload);
+        if (!imageData) {
+          // U textové zprávy spustíme push paralelně s zápisem do Firestore (bez čekání)
+          triggerChatPushNotifications(payload, pushMsgId);
+          await dbAdd('chat', payload);
+          markChatAsRead();
+          scrollChatToBottom();
+        } else {
+          await dbAdd('chat', payload);
+          markChatAsRead();
+          scrollChatToBottom();
+          triggerChatPushNotifications(payload, pushMsgId);
+        }
       } catch (err) {
         console.error('Chyba odeslání zprávy:', err);
         showToast('Zprávu se nepodařilo odeslat', 'error');
@@ -2058,7 +2186,7 @@
             state.chatImportant = false;
             markChatAsRead();
             scrollChatToBottom();
-            triggerChatPushNotifications(voicePayload);
+            triggerChatPushNotifications(voicePayload, String(voicePayload.createdAt));
           } catch (err) {
             console.error('Chyba odeslání hlasovky:', err);
             showToast('Hlasovku se nepodařilo odeslat', 'error');
