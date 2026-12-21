@@ -2118,6 +2118,31 @@
       return role === 'dospelak' || role === 'vedouci';
     }
 
+    function sortAdultsFirst(a, b) {
+      const aAdult = isAdultPerson(a.role) ? 0 : 1;
+      const bAdult = isAdultPerson(b.role) ? 0 : 1;
+      if (aAdult !== bAdult) return aAdult - bAdult;
+      return (a.name || '').localeCompare(b.name || '', 'cs');
+    }
+
+    function renderGearBadgesHtml(p) {
+      if (p.gear === 'nelyzar') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Nejde na svah</span>`;
+      }
+      if (p.gear === 'oboje') {
+        return `
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200">Oboje</span>
+          <span class="text-[10px] font-semibold text-sky-700 dark:text-sky-300">🎿 ${esc(SKILL_LABELS[p.skillLyze || 'umi'] || '')}</span>
+          <span class="text-[10px] text-slate-300 dark:text-slate-600">/</span>
+          <span class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">🏂 ${esc(SKILL_LABELS[p.skillSnb || 'neumi'] || '')}</span>
+        `;
+      }
+      if (p.gear === 'snb') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">🏂 SNB • ${esc(SKILL_LABELS[p.skillSnb || p.skill] || '')}</span>`;
+      }
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">🎿 Lyže • ${esc(SKILL_LABELS[p.skillLyze || p.skill] || '')}</span>`;
+    }
+
     function getCurrentGear(p) {
       if (p.gear === 'oboje') return p.activeGear || 'lyze';
       return p.gear;
@@ -2742,8 +2767,36 @@
     function renderDoprava(container) {
       const vehicles = getVehicles();
       const people = getPeople();
-      const unassigned = people.filter(p => !p.vehicleId || !vehicles.some(v => v.id === p.vehicleId));
+      const unassigned = people
+        .filter(p => !p.vehicleId || !vehicles.some(v => v.id === p.vehicleId))
+        .sort(sortAdultsFirst);
       const boardedCount = people.filter(p => p.checkedIn).length;
+
+      const renderPassengerRow = (p) => {
+        const adult = isAdultPerson(p.role);
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition ${
+            p.checkedIn
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
+              : adult
+                ? 'bg-indigo-50/45 dark:bg-indigo-950/25 border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500'
+                : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'
+          }">
+            <label class="flex items-center gap-2.5 min-w-0 flex-1 ${isAdultUser() ? 'cursor-pointer' : ''}">
+              <input type="checkbox" ${p.checkedIn ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleCheckIn('${p.id}', this.checked)" class="w-4 h-4 rounded text-emerald-600 shrink-0" />
+              <span class="text-xs sm:text-sm font-bold truncate ${p.checkedIn ? 'text-emerald-900 dark:text-emerald-200' : ''}">${esc(p.name)}</span>
+              ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
+              ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="event.preventDefault(); showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
+            </label>
+            ${isAdultUser() ? `
+              <button type="button" onclick="openVehiclePicker('${p.id}')" title="Změnit vozidlo" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-300 dark:hover:border-alpine-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold shrink-0 transition">
+                <i data-lucide="arrow-left-right" class="w-3 h-3 text-alpine-600 dark:text-alpine-400"></i>
+                <span class="hidden sm:inline">Přesunout</span>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      };
 
       container.innerHTML = `
         <div class="space-y-5 animate-fade-in">
@@ -2759,7 +2812,7 @@
                 <button onclick="resetAllCheckIn()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5">
                   <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset nástupu
                 </button>
-                <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+                <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i> Vozidlo
                 </button>
               </div>
@@ -2773,13 +2826,17 @@
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 ${unassigned.map(p => `
-                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 border border-amber-200/70 dark:border-slate-700">
-                    <span class="text-xs font-bold truncate">${esc(p.name)}</span>
+                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 border border-amber-200/70 dark:border-slate-700 shadow-sm">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-xs sm:text-sm font-bold truncate">${esc(p.name)}</span>
+                      ${isAdultPerson(p.role) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
+                      ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
+                    </div>
                     ${(isAdultUser() && vehicles.length > 0) ? `
-                      <select onchange="assignVehicle('${p.id}', this.value)" class="text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-lg px-2 py-1 max-w-[130px]">
-                        <option value="">Přiřadit...</option>
-                        ${vehicles.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}
-                      </select>
+                      <button type="button" onclick="openVehiclePicker('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-alpine-50 hover:bg-alpine-100 dark:bg-alpine-950/60 dark:hover:bg-alpine-900/60 border border-alpine-200 dark:border-alpine-800 text-alpine-700 dark:text-alpine-300 text-[11px] font-extrabold shrink-0 transition">
+                        Přiřadit
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                      </button>
                     ` : ''}
                   </div>
                 `).join('')}
@@ -2789,48 +2846,60 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${vehicles.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Zatím nejsou přidaná žádná vozidla.</div>` : vehicles.map(v => {
-              const pass = people.filter(p => p.vehicleId === v.id);
+              const pass = people.filter(p => p.vehicleId === v.id).sort(sortAdultsFirst);
+              const adults = pass.filter(p => isAdultPerson(p.role));
+              const kids = pass.filter(p => !isAdultPerson(p.role));
               const vBoarded = pass.filter(p => p.checkedIn).length;
-              const over = pass.length > (v.capacity || 0);
+              const cap = Number(v.capacity) || 0;
+              const free = cap - pass.length;
+              const over = pass.length > cap;
+              const pct = cap > 0 ? Math.min(100, Math.round((pass.length / cap) * 100)) : 0;
+              const barColor = over ? 'bg-rose-500' : (cap > 0 && free <= 0) ? 'bg-amber-500' : 'bg-alpine-500';
+
               return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col">
-                  <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${esc(v.name)}</h3>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${over ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200' : 'bg-alpine-100 text-alpine-800 dark:bg-alpine-900/60 dark:text-alpine-200'}">
-                          ${pass.length} / ${v.capacity} míst
-                        </span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-                          ✓ ${vBoarded}/${pass.length}
-                        </span>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+                  <div class="p-4 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${esc(v.name)}</h3>
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${over ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200' : 'bg-alpine-100 text-alpine-800 dark:bg-alpine-900/60 dark:text-alpine-200'}">
+                            ${pass.length} / ${cap} míst
+                          </span>
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+                            ✓ ${vBoarded}/${pass.length}
+                          </span>
+                        </div>
+                        ${v.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(v.note)}</p>` : ''}
                       </div>
-                      ${v.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(v.note)}</p>` : ''}
+                      ${isAdultUser() ? `
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                          <button onclick="deleteVehicle('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                      ` : ''}
                     </div>
-                    ${isAdultUser() ? `
-                      <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button onclick="deleteVehicle('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                      </div>
-                    ` : ''}
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
+                      <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                    </div>
                   </div>
                   <div class="p-3 space-y-1.5 flex-1">
-                    ${pass.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím nikdo nezařazený</p>` : pass.map(p => `
-                      <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${p.checkedIn ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70' : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}">
-                        <label class="flex items-center gap-2.5 min-w-0 flex-1 ${isAdultUser() ? 'cursor-pointer' : ''}">
-                          <input type="checkbox" ${p.checkedIn ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleCheckIn('${p.id}', this.checked)" class="w-4 h-4 rounded text-emerald-600 shrink-0" />
-                          <span class="text-xs sm:text-sm font-bold truncate ${p.checkedIn ? 'text-emerald-900 dark:text-emerald-200' : ''}">${esc(p.name)}</span>
-                          ${isAdultPerson(p.role) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
-                          ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="event.preventDefault(); showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
-                        </label>
-                        ${isAdultUser() ? `
-                          <select onchange="assignVehicle('${p.id}', this.value)" class="text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg px-1.5 py-1 max-w-[100px] shrink-0">
-                            <option value="">Vyřadit</option>
-                            ${vehicles.map(vv => `<option value="${vv.id}" ${vv.id === v.id ? 'selected' : ''}>${esc(vv.name)}</option>`).join('')}
-                          </select>
+                    ${pass.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím nikdo nezařazený</p>` : `
+                      ${adults.length > 0 ? `
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600/80 dark:text-indigo-400/80 px-1 pt-0.5">
+                          Dospěláci (${adults.length})
+                        </div>
+                        ${adults.map(renderPassengerRow).join('')}
+                      ` : ''}
+                      ${kids.length > 0 ? `
+                        ${adults.length > 0 ? `
+                          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-2">
+                            Děti (${kids.length})
+                          </div>
                         ` : ''}
-                      </div>
-                    `).join('')}
+                        ${kids.map(renderPassengerRow).join('')}
+                      ` : ''}
+                    `}
                   </div>
                 </div>
               `;
@@ -2847,7 +2916,9 @@
       const teams = getTeams();
       const people = getPeople();
       const skiers = people.filter(p => p.gear !== 'nelyzar');
-      const unassigned = skiers.filter(p => !p.teamId || !teams.some(t => t.id === p.teamId));
+      const unassigned = skiers
+        .filter(p => !p.teamId || !teams.some(t => t.id === p.teamId))
+        .sort(sortAdultsFirst);
       const atChataCount = skiers.filter(p => p.atChata).length;
 
       container.innerHTML = `
@@ -2860,7 +2931,7 @@
               </p>
             </div>
             ${isAdultUser() ? `
-              <button onclick="openTeamModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <button onclick="openTeamModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Družstvo
               </button>
             ` : ''}
@@ -2872,24 +2943,26 @@
                 <i data-lucide="users" class="w-4 h-4"></i> Nezařazení do družstev (${unassigned.length})
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                ${unassigned.map(p => {
-                  const g = getCurrentGear(p);
-                  const sk = g === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill);
-                  return `
-                    <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 border border-amber-200/70 dark:border-slate-700">
-                      <div class="min-w-0">
-                        <div class="text-xs font-bold truncate">${esc(p.name)}</div>
-                        <div class="text-[10px] text-slate-500">${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'} • ${SKILL_LABELS[sk] || ''}</div>
+                ${unassigned.map(p => `
+                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-amber-200/70 dark:border-slate-700 shadow-sm">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs sm:text-sm font-bold truncate text-slate-900 dark:text-white">${esc(p.name)}</span>
+                        ${isAdultPerson(p.role) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
+                        ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
                       </div>
-                      ${(isAdultUser() && teams.length > 0) ? `
-                        <select onchange="assignTeam('${p.id}', this.value)" class="text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-lg px-2 py-1 max-w-[125px]">
-                          <option value="">Přiřadit...</option>
-                          ${teams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}
-                        </select>
-                      ` : ''}
+                      <div class="flex items-center gap-1 flex-wrap mt-1">
+                        ${renderGearBadgesHtml(p)}
+                      </div>
                     </div>
-                  `;
-                }).join('')}
+                    ${(isAdultUser() && teams.length > 0) ? `
+                      <button type="button" onclick="openTeamPicker('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-alpine-50 hover:bg-alpine-100 dark:bg-alpine-950/60 dark:hover:bg-alpine-900/60 border border-alpine-200 dark:border-alpine-800 text-alpine-700 dark:text-alpine-300 text-[11px] font-extrabold shrink-0 transition">
+                        Přiřadit
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                `).join('')}
               </div>
             </div>
           ` : ''}
@@ -2897,12 +2970,12 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${teams.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Zatím nejsou vytvořená žádná družstva.</div>` : teams.map(t => {
               const tc = TEAM_COLORS[t.color] || TEAM_COLORS.blue;
-              const members = people.filter(p => p.teamId === t.id);
+              const members = people.filter(p => p.teamId === t.id).sort(sortAdultsFirst);
               const activeMembers = members.filter(p => !p.atChata);
               const checkedCount = activeMembers.filter(p => p.teamCheckedIn).length;
 
               return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 ${tc.border} shadow-xs overflow-hidden flex flex-col">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 ${tc.border} shadow-sm overflow-hidden flex flex-col">
                   <div class="p-4 ${tc.bg} border-b border-slate-100 dark:border-slate-800 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
@@ -2933,8 +3006,9 @@
                     ${members.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím nikdo v družstvu</p>` : members.map(p => {
                       const g = getCurrentGear(p);
                       const sk = g === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill);
+                      const adult = isAdultPerson(p.role);
                       return `
-                        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${p.atChata ? 'opacity-55 bg-slate-100 dark:bg-slate-800/30 border-dashed border-slate-300 dark:border-slate-700' : p.teamCheckedIn ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70' : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}">
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition ${p.atChata ? 'opacity-55 bg-slate-100 dark:bg-slate-800/30 border-dashed border-slate-300 dark:border-slate-700' : p.teamCheckedIn ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70' : adult ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500' : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}">
                           <div class="flex items-center gap-2 min-w-0 flex-1">
                             ${!p.atChata ? `
                               <input type="checkbox" ${p.teamCheckedIn ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleTeamCheckIn('${p.id}', this.checked)" class="w-4 h-4 rounded text-emerald-600 shrink-0" />
@@ -2942,14 +3016,18 @@
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-xs sm:text-sm font-bold truncate ${p.atChata ? 'line-through text-slate-500' : ''}">${esc(p.name)}</span>
+                                ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
                                 ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
                               </div>
-                              <div class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                ${p.gear === 'oboje' && isAdultUser() ? `
-                                  <button type="button" onclick="setActiveGear('${p.id}', '${g === 'snb' ? 'lyze' : 'snb'}')" class="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-bold" title="Přepnout dnešní vybavení">
-                                    ${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'} ⇄
-                                  </button>
-                                ` : `<span>${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'}</span>`}
+                              <div class="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                ${p.gear === 'oboje' ? `
+                                  ${isAdultUser() ? `
+                                    <button type="button" onclick="setActiveGear('${p.id}', '${g === 'snb' ? 'lyze' : 'snb'}')" class="px-1.5 py-0.5 rounded-md bg-violet-100 hover:bg-violet-200 dark:bg-violet-900/60 dark:hover:bg-violet-800/70 text-violet-800 dark:text-violet-200 font-bold transition" title="Má oboje – přepnout dnešní vybavení">
+                                      ${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'} ⇄
+                                    </button>
+                                  ` : `<span class="px-1.5 py-0.5 rounded-md bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-bold">${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'}</span>`}
+                                  <span class="px-1 py-0.25 rounded text-[9px] font-extrabold uppercase bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">Oboje</span>
+                                ` : `<span class="font-semibold ${g === 'snb' ? 'text-indigo-700 dark:text-indigo-300' : 'text-sky-700 dark:text-sky-300'}">${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'}</span>`}
                                 <span>• ${SKILL_LABELS[sk] || ''}</span>
                                 ${p.atChata ? `<span class="text-amber-600 dark:text-amber-400 font-bold">• Na chatě</span>` : ''}
                               </div>
@@ -2958,13 +3036,13 @@
 
                           ${isAdultUser() ? `
                             <div class="flex items-center gap-1 shrink-0">
-                              <button type="button" onclick="toggleAtChata('${p.id}', ${!p.atChata})" title="${p.atChata ? 'Vrátit na svah' : 'Dnes na chatě / marod'}" class="p-1.5 rounded-lg text-xs border transition ${p.atChata ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-600'}">
+                              <button type="button" onclick="toggleAtChata('${p.id}', ${!p.atChata})" title="${p.atChata ? 'Vrátit na svah' : 'Dnes na chatě / marod'}" class="p-1.5 rounded-xl text-xs border transition ${p.atChata ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-600'}">
                                 🏠
                               </button>
-                              <select onchange="assignTeam('${p.id}', this.value)" class="text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg px-1.5 py-1 max-w-[92px]">
-                                <option value="">Vyřadit</option>
-                                ${teams.map(tt => `<option value="${tt.id}" ${tt.id === t.id ? 'selected' : ''}>${esc(tt.name)}</option>`).join('')}
-                              </select>
+                              <button type="button" onclick="openTeamPicker('${p.id}')" title="Přesunout do jiného družstva" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-300 dark:hover:border-alpine-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition">
+                                <i data-lucide="arrow-left-right" class="w-3 h-3 text-alpine-600 dark:text-alpine-400"></i>
+                                <span class="hidden sm:inline">Přesunout</span>
+                              </button>
                             </div>
                           ` : ''}
                         </div>
@@ -3419,7 +3497,7 @@
           <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px;">1. DOPRAVA (SKIBUSY A AUTA)</h2>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
             ${vehicles.map(v => {
-              const pass = people.filter(p => p.vehicleId === v.id);
+              const pass = people.filter(p => p.vehicleId === v.id).sort(sortAdultsFirst);
               return `
                 <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; break-inside: avoid;">
                   <div style="font-weight: 800; font-size: 14px;">${esc(v.name)} (${pass.length}/${v.capacity})</div>
@@ -3527,8 +3605,78 @@
       await dbUpdate('people', personId, { vehicleId: vehicleId || null, checkedIn: false });
     };
 
-    window.toggleCheckIn = async function(personId, checked) {
-      await dbUpdate('people', personId, { checkedIn: checked });
+    window.openVehiclePicker = function(personId) {
+      if (!isAdultUser()) return;
+      const p = state.people.find(x => x.id === personId);
+      if (!p) return;
+      const vehicles = getVehicles();
+      const people = getPeople();
+      const curId = p.vehicleId || '';
+
+      openModal(`Přiřadit vozidlo – ${p.name}`, `
+        <div class="space-y-2.5">
+          ${vehicles.length === 0 ? `<p class="text-sm text-slate-500 text-center py-4">Zatím nejsou přidaná žádná vozidla.</p>` : vehicles.map(v => {
+            const count = people.filter(x => x.vehicleId === v.id).length;
+            const cap = Number(v.capacity) || 0;
+            const free = cap - count;
+            const isCurrent = curId === v.id;
+            const isFull = cap > 0 && count >= cap && !isCurrent;
+            const over = cap > 0 && count > cap;
+            const pct = cap > 0 ? Math.min(100, Math.round((count / cap) * 100)) : 0;
+            const barColor = over ? 'bg-rose-500' : (cap > 0 && free <= 0) ? 'bg-amber-500' : 'bg-emerald-500';
+            const freeText = over
+              ? `Přes limit (${Math.abs(free)})`
+              : free === 0
+                ? 'Plno'
+                : `${free} ${free === 1 ? 'volné' : (free >= 2 && free <= 4) ? 'volná' : 'volných'}`;
+
+            return `
+              <button type="button" onclick="selectVehicleFromPicker('${p.id}', '${v.id}')" class="w-full text-left p-3.5 rounded-2xl border-2 transition ${
+                isCurrent
+                  ? 'border-alpine-600 bg-alpine-50 dark:bg-alpine-950/50'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:border-alpine-400'
+              }">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2 truncate">
+                      <span>🚌 ${esc(v.name)}</span>
+                      ${isCurrent ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-alpine-600 text-white shrink-0">Vybráno</span>` : ''}
+                    </div>
+                    ${v.note ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${esc(v.note)}</div>` : ''}
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-xs font-extrabold ${over ? 'text-rose-600 dark:text-rose-400' : isFull ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                      ${count} / ${cap}
+                    </div>
+                    <div class="text-[10px] font-semibold text-slate-400">${freeText}</div>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mt-2.5">
+                  <div class="${barColor} h-full rounded-full transition-all" style="width: ${pct}%"></div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+
+          ${curId ? `
+            <button type="button" onclick="selectVehicleFromPicker('${p.id}', '')" class="w-full mt-2 py-2.5 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
+              Vyřadit z vozidla (do nezařazených)
+            </button>
+          ` : ''}
+        </div>
+      `);
+    };
+
+    window.selectVehicleFromPicker = async function(personId, vehicleId) {
+      closeModal();
+      await window.assignVehicle(personId, vehicleId);
+      if (vehicleId) {
+        const v = state.vehicles.find(x => x.id === vehicleId);
+        showToast(v ? `Přiřazeno do: ${v.name}` : 'Vozidlo změněno', 'success');
+      } else {
+        showToast('Vyřazeno z vozidla');
+      }
     };
 
     window.resetAllCheckIn = async function() {
@@ -3610,8 +3758,71 @@
       await dbUpdate('people', personId, { teamId: teamId || null });
     };
 
-    window.setActiveGear = async function(personId, activeGear) {
-      await dbUpdate('people', personId, { activeGear });
+    window.openTeamPicker = function(personId) {
+      if (!isAdultUser()) return;
+      const p = state.people.find(x => x.id === personId);
+      if (!p) return;
+      const teams = getTeams();
+      const people = getPeople();
+      const curId = p.teamId || '';
+
+      openModal(`Přiřadit družstvo – ${p.name}`, `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Vybavení a úroveň:</div>
+            <div class="flex items-center gap-1.5 flex-wrap justify-end">${renderGearBadgesHtml(p)}</div>
+          </div>
+
+          <div class="space-y-2">
+            ${teams.length === 0 ? `<p class="text-sm text-slate-500 text-center py-4">Zatím nejsou vytvořená žádná družstva.</p>` : teams.map(t => {
+              const tc = TEAM_COLORS[t.color] || TEAM_COLORS.blue;
+              const activeCount = people.filter(x => x.teamId === t.id && !x.atChata).length;
+              const isCurrent = curId === t.id;
+              return `
+                <button type="button" onclick="selectTeamFromPicker('${p.id}', '${t.id}')" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 text-left transition ${
+                  isCurrent
+                    ? 'border-alpine-600 bg-alpine-50 dark:bg-alpine-950/50'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:border-alpine-400'
+                }">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-4 h-4 rounded-full ${tc.dot} shrink-0 ring-2 ring-white dark:ring-slate-900 shadow-sm"></span>
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2 truncate">
+                        <span>${esc(t.name)}</span>
+                        ${isCurrent ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-alpine-600 text-white shrink-0">Vybráno</span>` : ''}
+                      </div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        Dospělák: ${esc(t.leader || 'Nepřiřazen')}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${tc.badge} shrink-0">
+                    ${activeCount}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${curId ? `
+            <button type="button" onclick="selectTeamFromPicker('${p.id}', '')" class="w-full py-2.5 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
+              Vyřadit z družstva (do nezařazených)
+            </button>
+          ` : ''}
+        </div>
+      `);
+    };
+
+    window.selectTeamFromPicker = async function(personId, teamId) {
+      closeModal();
+      await window.assignTeam(personId, teamId);
+      if (teamId) {
+        const t = state.teams.find(x => x.id === teamId);
+        showToast(t ? `Zařazeno do: ${t.name}` : 'Družstvo změněno', 'success');
+      } else {
+        showToast('Vyřazeno z družstva');
+      }
     };
 
     window.toggleAtChata = async function(personId, atChata) {
