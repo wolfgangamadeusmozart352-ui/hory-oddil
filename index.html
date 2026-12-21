@@ -62,6 +62,13 @@
       max-width: 100%;
     }
 
+    /* Správná výška chatu na mobilech (respektuje adresní řádek prohlížeče i klávesnici) */
+    .chat-viewport {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0 !important;
+    }
+
     /* Tiskový režim (Offline záloha aut a družstev) */
     @media print {
       body * { visibility: hidden !important; }
@@ -973,12 +980,12 @@
 
       // V chatu roztáhneme záložku na celou výšku i šířku bez vnějšího rámečku
       if (state.activeTab === 'chat' && isAdultUser()) {
-        document.body.classList.remove('pb-20', 'md:pb-6');
-        document.body.classList.add('pb-16', 'md:pb-0', 'h-screen', 'overflow-hidden');
+        document.body.classList.remove('min-h-screen', 'pb-20', 'md:pb-6');
+        document.body.classList.add('pb-16', 'md:pb-0', 'chat-viewport', 'overflow-hidden');
         container.className = 'flex-1 w-full flex flex-col min-h-0 no-print';
       } else {
-        document.body.classList.remove('pb-16', 'md:pb-0', 'h-screen', 'overflow-hidden');
-        document.body.classList.add('pb-20', 'md:pb-6');
+        document.body.classList.remove('pb-16', 'md:pb-0', 'chat-viewport', 'overflow-hidden');
+        document.body.classList.add('min-h-screen', 'pb-20', 'md:pb-6');
         container.className = 'flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 no-print';
       }
 
