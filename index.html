@@ -903,6 +903,53 @@
       return canvas.toDataURL('image/png');
     }
 
+    // Průhledná monochromatická silueta hor pro horní stavovou lištu Androidu (badge)
+    function generateBadgeIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const drawBackPeak = () => {
+        ctx.beginPath();
+        ctx.moveTo(size * 0.44, size * 0.79);
+        ctx.lineTo(size * 0.69, size * 0.33);
+        ctx.lineTo(size * 0.94, size * 0.79);
+        ctx.closePath();
+      };
+
+      const drawFrontPeak = () => {
+        ctx.beginPath();
+        ctx.moveTo(size * 0.06, size * 0.79);
+        ctx.lineTo(size * 0.39, size * 0.21);
+        ctx.lineTo(size * 0.72, size * 0.79);
+        ctx.closePath();
+      };
+
+      // 1. Zadní hora bíle
+      drawBackPeak();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // 2. Průhledná mezera mezi oběma štíty (ať jsou hory v malé liště čitelné)
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      drawFrontPeak();
+      ctx.lineWidth = Math.max(4, Math.round(size * 0.075));
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Hlavní přední hora bíle
+      drawFrontPeak();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      return canvas.toDataURL('image/png');
+    }
+
     function getManifestContent() {
       return JSON.stringify({
         name: 'Hory – Oddílový organizér',
@@ -923,8 +970,8 @@
 
     function getServiceWorkerContent() {
       return [
-        "const CACHE_NAME = 'hory-organizer-v2';",
-        "const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];",
+        "const CACHE_NAME = 'hory-organizer-v3';",
+        "const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];",
         "",
         "self.addEventListener('install', (event) => {",
         "  event.waitUntil(",
@@ -979,7 +1026,7 @@
         "    self.registration.showNotification(title, {",
         "      body,",
         "      icon: './icon-192.png',",
-        "      badge: './icon-192.png',",
+        "      badge: './badge-96.png',",
         "      tag: isImportant ? 'hory-important-' + Date.now() : 'hory-chat',",
         "      renotify: true,",
         "      requireInteraction: isImportant,",
@@ -1031,19 +1078,22 @@
         triggerDownload('icon-192.png', generatePwaIconDataUrl(192));
       } else if (type === 'icon512') {
         triggerDownload('icon-512.png', generatePwaIconDataUrl(512));
+      } else if (type === 'badge96') {
+        triggerDownload('badge-96.png', generateBadgeIconDataUrl(96));
       }
       showToast('Soubor stažen', 'success');
     };
 
     window.openPwaFilesModal = function() {
       const previewIcon = generatePwaIconDataUrl(192);
+      const previewBadge = generateBadgeIconDataUrl(96);
       openModal('PWA soubory pro GitHub', `
         <div class="space-y-4">
           <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             <img src="${previewIcon}" alt="Ikona aplikace" class="w-14 h-14 rounded-2xl shadow-sm shrink-0" />
             <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1">
               <div class="font-extrabold text-sm text-slate-900 dark:text-white">Jednorázové nastavení aplikace</div>
-              <p>Stáhni si tyto 4 soubory a nahraj je na GitHub přímo vedle <code>index.html</code> (Add file → Upload files).</p>
+              <p>Stáhni si soubory a nahraj je na GitHub přímo vedle <code>index.html</code> (Add file → Upload files).</p>
             </div>
           </div>
 
@@ -1076,6 +1126,19 @@
               <div>
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white">4. icon-512.png</div>
                 <div class="text-[11px] text-slate-400">Velká ikona pro start</div>
+              </div>
+              <i data-lucide="download" class="w-4 h-4 text-alpine-600 shrink-0"></i>
+            </button>
+
+            <button onclick="downloadPwaFile('badge96')" class="sm:col-span-2 flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-500 text-left transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-slate-900 flex items-center justify-center shrink-0 border border-slate-700">
+                  <img src="${previewBadge}" alt="Silueta pro lištu" class="w-6 h-6 object-contain" />
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-xs text-slate-900 dark:text-white">5. badge-96.png (pro Android lištu)</div>
+                  <div class="text-[11px] text-slate-400">Průhledná silueta hor místo bílého čtverce</div>
+                </div>
               </div>
               <i data-lucide="download" class="w-4 h-4 text-alpine-600 shrink-0"></i>
             </button>
