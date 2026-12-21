@@ -408,6 +408,39 @@
       umi:   'Umí',
     };
 
+    // Semaforové barvy pro úrovně dovedností (zelená / oranžová / červená)
+    const SKILL_META = {
+      umi: {
+        label: 'Umí',
+        dot: 'bg-emerald-500',
+        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
+      },
+      stalo: {
+        label: 'Už na tom stálo',
+        dot: 'bg-amber-500',
+        cls: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
+      },
+      neumi: {
+        label: 'Neumí',
+        dot: 'bg-rose-500',
+        cls: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
+      },
+    };
+
+    function getSkillMeta(sk) {
+      return SKILL_META[sk] || {
+        label: SKILL_LABELS[sk] || '',
+        dot: 'bg-slate-400',
+        cls: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      };
+    }
+
+    function renderSkillPillHtml(sk, prefix = '') {
+      const sm = getSkillMeta(sk);
+      if (!sm.label) return '';
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${sm.cls}"><span class="w-1.5 h-1.5 rounded-full ${sm.dot} shrink-0"></span>${prefix ? `${esc(prefix)} ` : ''}${esc(sm.label)}</span>`;
+    }
+
     const RENTAL_ITEMS = [
       { key: 'lyze',  label: 'Lyže' },
       { key: 'snb',   label: 'SNB' },
@@ -426,6 +459,64 @@
       { key: 'klidna',  label: 'Klidná',  cls: 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200' },
       { key: 'zaloha',  label: 'Záloha',  cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' },
     ];
+
+    // Kategorie pro vizuální časovou osu v Harmonogramu
+    const SCHEDULE_CATEGORIES = {
+      svah: {
+        label: 'Svah',
+        emoji: '🎿',
+        borderL: 'border-l-sky-500',
+        nodeBorder: 'border-sky-500',
+        ring: 'ring-sky-500/25',
+        soft: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200/70 dark:border-sky-800/70',
+        btnActive: 'border-sky-500 bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-200',
+      },
+      jidlo: {
+        label: 'Jídlo',
+        emoji: '🍽️',
+        borderL: 'border-l-orange-500',
+        nodeBorder: 'border-orange-500',
+        ring: 'ring-orange-500/25',
+        soft: 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border-orange-200/70 dark:border-orange-800/70',
+        btnActive: 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-200',
+      },
+      doprava: {
+        label: 'Doprava',
+        emoji: '🚌',
+        borderL: 'border-l-teal-500',
+        nodeBorder: 'border-teal-500',
+        ring: 'ring-teal-500/25',
+        soft: 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border-teal-200/70 dark:border-teal-800/70',
+        btnActive: 'border-teal-500 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200',
+      },
+      hra: {
+        label: 'Hra / Program',
+        emoji: '🎲',
+        borderL: 'border-l-purple-500',
+        nodeBorder: 'border-purple-500',
+        ring: 'ring-purple-500/25',
+        soft: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200/70 dark:border-purple-800/70',
+        btnActive: 'border-purple-500 bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200',
+      },
+      klid: {
+        label: 'Večerka / Klid',
+        emoji: '🌙',
+        borderL: 'border-l-indigo-500',
+        nodeBorder: 'border-indigo-500',
+        ring: 'ring-indigo-500/25',
+        soft: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-800/70',
+        btnActive: 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200',
+      },
+      ostatni: {
+        label: 'Ostatní',
+        emoji: '📌',
+        borderL: 'border-l-slate-400',
+        nodeBorder: 'border-slate-400',
+        ring: 'ring-slate-400/25',
+        soft: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+        btnActive: 'border-slate-500 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100',
+      },
+    };
 
     const state = {
       tripCode: localStorage.getItem('hory_trip_code') || 'HORY2026',
@@ -449,6 +540,8 @@
       pushMode: localStorage.getItem('hory_push_mode') || 'off', // 'all' | 'important' | 'off'
       pushToken: localStorage.getItem('hory_push_token') || null,
       selectedDayName: null,
+      scheduleView: 'day', // 'day' | 'week'
+      scheduleCatManual: false,
       rentalFilter: 'all',
       gameView: 'timeline',
       gameTagFilter: 'all',
@@ -456,6 +549,9 @@
       peopleSearch: '',
       peopleRoleFilter: 'all',
       peopleGearFilter: 'all',
+      unassignedTeamFilter: 'all', // 'all' | 'lyze' | 'snb' | 'oboje' | 'neumi'
+      collapsedVehicles: [],       // ID sbalených karet vozidel
+      collapsedTeams: [],          // ID sbalených karet družstev
       chatImportant: false,
       chatPendingImage: null,
       isRecording: false,
@@ -2127,20 +2223,19 @@
 
     function renderGearBadgesHtml(p) {
       if (p.gear === 'nelyzar') {
-        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Nejde na svah</span>`;
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">Nejde na svah</span>`;
       }
       if (p.gear === 'oboje') {
         return `
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200">Oboje</span>
-          <span class="text-[10px] font-semibold text-sky-700 dark:text-sky-300">🎿 ${esc(SKILL_LABELS[p.skillLyze || 'umi'] || '')}</span>
-          <span class="text-[10px] text-slate-300 dark:text-slate-600">/</span>
-          <span class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">🏂 ${esc(SKILL_LABELS[p.skillSnb || 'neumi'] || '')}</span>
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200 border border-violet-200/70 dark:border-violet-800/70">Oboje</span>
+          ${renderSkillPillHtml(p.skillLyze || p.skill || 'umi', '🎿')}
+          ${renderSkillPillHtml(p.skillSnb || p.skill || 'neumi', '🏂')}
         `;
       }
       if (p.gear === 'snb') {
-        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">🏂 SNB • ${esc(SKILL_LABELS[p.skillSnb || p.skill] || '')}</span>`;
+        return renderSkillPillHtml(p.skillSnb || p.skill, '🏂 SNB •');
       }
-      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">🎿 Lyže • ${esc(SKILL_LABELS[p.skillLyze || p.skill] || '')}</span>`;
+      return renderSkillPillHtml(p.skillLyze || p.skill, '🎿 Lyže •');
     }
 
     function getCurrentGear(p) {
@@ -2175,7 +2270,12 @@
     function getSchedule() {
       return state.schedule
         .filter(b => b.tripCode === state.tripCode)
-        .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+        .sort((a, b) => {
+          const ma = parseTimeToMinutes(a.startTime);
+          const mb = parseTimeToMinutes(b.startTime);
+          if (ma !== null && mb !== null && ma !== mb) return ma - mb;
+          return (a.startTime || '').localeCompare(b.startTime || '');
+        });
     }
 
     function getScheduleDays() {
@@ -2353,72 +2453,111 @@
     }
 
     // -----------------------------------------------------------------------
-    // HLAVNÍ VYKRESLOVÁNÍ (ROUTER)
+    // HLAVNÍ ROUTER APLIKACE (PŘEPÍNÁNÍ SEKCE + FULLSCREEN CHAT REŽIM)
     // -----------------------------------------------------------------------
     function renderApp() {
       const container = document.getElementById('app-content');
       if (!container) return;
 
-      const activeEl = document.activeElement;
-      const activeId = activeEl?.id || null;
-      const selStart = typeof activeEl?.selectionStart === 'number' ? activeEl.selectionStart : null;
-
-      const isChatMode = state.activeTab === 'chat' && isAdultUser();
-      document.body.classList.toggle('chat-viewport', isChatMode);
-      document.body.classList.toggle('overflow-hidden', isChatMode);
-      document.body.classList.toggle('min-h-screen', !isChatMode);
-      document.body.classList.toggle('pb-20', !isChatMode);
-      document.body.classList.toggle('md:pb-6', !isChatMode);
-      document.body.classList.toggle('pb-16', isChatMode);
-      document.body.classList.toggle('md:pb-0', isChatMode);
-
-      if (isChatMode) {
-        container.className = 'flex-1 min-h-0 w-full flex flex-col overflow-hidden no-print';
-      } else {
-        container.className = 'flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 no-print';
+      // Pokud se Host dostane na nepovolenou záložku, vrátíme ho na Nástěnku
+      const curTabMeta = ALL_TABS.find(t => t.id === state.activeTab);
+      if (isGuest() && curTabMeta && !curTabMeta.guestAllowed) {
+        state.activeTab = 'nastenka';
       }
+
+      // Zapamatování aktivního vstupního pole a pozice kurzoru (kvůli živým update z Firestore)
+      const activeEl = document.activeElement;
+      const focusedId = activeEl?.id || null;
+      const selStart = (activeEl && typeof activeEl.selectionStart === 'number') ? activeEl.selectionStart : null;
+      const selEnd = (activeEl && typeof activeEl.selectionEnd === 'number') ? activeEl.selectionEnd : null;
+
+      // Zapamatování pozice scrollování chatu, ať nás nová zpráva nerozhodí při čtení starších
+      const existingChatEl = document.getElementById('chat-messages');
+      const prevChatScrollTop = existingChatEl ? existingChatEl.scrollTop : null;
+      const wasNearChatBottom = existingChatEl
+        ? (existingChatEl.scrollHeight - existingChatEl.scrollTop - existingChatEl.clientHeight < 90)
+        : true;
+
+      // Přepnutí rozvržení těla stránky pro celoobrazovkový Chat na mobilu (100dvh nad spodním menu)
+      const isChatLayout = state.activeTab === 'chat' && isAdultUser();
+      document.body.classList.toggle('chat-viewport', isChatLayout);
+      document.body.classList.toggle('overflow-hidden', isChatLayout);
+      document.body.classList.toggle('min-h-screen', !isChatLayout);
+      document.body.classList.toggle('pb-20', !isChatLayout);
+      document.body.classList.toggle('md:pb-6', !isChatLayout);
+      document.body.classList.toggle('pb-[calc(4rem+env(safe-area-inset-bottom,0px))]', isChatLayout);
+      document.body.classList.toggle('md:pb-0', isChatLayout);
+
+      container.className = isChatLayout
+        ? 'flex-1 w-full min-h-0 flex flex-col overflow-hidden no-print'
+        : 'flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 no-print';
 
       switch (state.activeTab) {
-        case 'nastenka':    renderNastenka(container); break;
-        case 'chat':        renderChat(container); break;
-        case 'doprava':     renderDoprava(container); break;
-        case 'druzstva':    renderDruzstva(container); break;
-        case 'pujcovna':    renderPujcovna(container); break;
-        case 'harmonogram': renderHarmonogram(container); break;
-        case 'hry':         renderHry(container); break;
-        case 'lide':        renderLide(container); break;
-        default:            renderNastenka(container);
-      }
-
-      if (activeId === 'people-search-input' || activeId === 'chat-text-input') {
-        const inp = document.getElementById(activeId);
-        if (inp) {
-          inp.focus();
-          if (typeof selStart === 'number') inp.setSelectionRange(selStart, selStart);
-        }
+        case 'nastenka':
+          renderNastenka(container);
+          break;
+        case 'chat':
+          renderChat(container);
+          break;
+        case 'doprava':
+          renderDoprava(container);
+          break;
+        case 'druzstva':
+          renderDruzstva(container);
+          break;
+        case 'pujcovna':
+          renderPujcovna(container);
+          break;
+        case 'harmonogram':
+          renderHarmonogram(container);
+          break;
+        case 'hry':
+          renderHry(container);
+          break;
+        case 'lide':
+          renderLide(container);
+          break;
+        default:
+          renderNastenka(container);
       }
 
       if (window.lucide) lucide.createIcons();
+
+      // Obnovení kurzoru ve vyhledávání nebo v poli pro psaní zprávy
+      if (focusedId && (focusedId === 'people-search-input' || focusedId === 'chat-text-input')) {
+        const nextEl = document.getElementById(focusedId);
+        if (nextEl) {
+          nextEl.focus();
+          if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === 'function') {
+            try { nextEl.setSelectionRange(selStart, selEnd); } catch (e) {}
+          }
+        }
+      }
+
+      // Obnovení nebo posun scrollu v chatu
+      if (isChatLayout) {
+        const nextChatEl = document.getElementById('chat-messages');
+        if (nextChatEl) {
+          if (prevChatScrollTop === null || wasNearChatBottom) {
+            nextChatEl.scrollTop = nextChatEl.scrollHeight;
+          } else {
+            nextChatEl.scrollTop = prevChatScrollTop;
+          }
+        }
+      }
     }
 
     // -----------------------------------------------------------------------
-    // 1. SEKCE: NÁSTĚNKA (ČASY DNE, SOS + HLAVNÍ VEDOUCÍ, MAPA, TO-DO)
+    // 1. SEKCE: NÁSTĚNKA (ČASY DNE, HLAVNÍ VEDOUCÍ, IZS, MAPA, TO-DO)
     // -----------------------------------------------------------------------
     function renderNastenka(container) {
       const b = state.board || {};
       const todos = getTodos();
       const mapUrl = b.mapUrl || 'mapa.jpg';
-      const leaderName = b.mainLeaderName || '';
-      const leaderPhone = b.mainLeaderPhone || '';
-      const leaderTel = leaderPhone.replace(/\s+/g, '');
-
-      const izsList = [
-        { num: '1210', label: 'Horská služba', cls: 'bg-rose-600 hover:bg-rose-700 text-white' },
-        { num: '112',  label: 'Tísňová linka', cls: 'bg-red-600 hover:bg-red-700 text-white' },
-        { num: '155',  label: 'Záchranka',     cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
-        { num: '158',  label: 'Policie',       cls: 'bg-sky-600 hover:bg-sky-700 text-white' },
-        { num: '150',  label: 'Hasiči',        cls: 'bg-orange-600 hover:bg-orange-700 text-white' },
-      ];
+      const leaderName = (b.mainLeaderName || '').trim();
+      const leaderPhone = (b.mainLeaderPhone || '').trim();
+      const leaderPhoneHref = leaderPhone ? `tel:${leaderPhone.replace(/[^\d+]/g, '')}` : '';
+      const doneTodos = todos.filter(t => t.done).length;
 
       container.innerHTML = `
         <div class="space-y-5 animate-fade-in">
@@ -2426,10 +2565,10 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Nástěnka</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Hlavní časy dne, SOS kontakty a mapa střediska</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Herlíkovice – Bubákov • Klíčové časy dne a kontakty</p>
             </div>
             ${isAdultUser() ? `
-              <button onclick="openBoardModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <button type="button" onclick="openBoardModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Upravit nástěnku
               </button>
             ` : ''}
@@ -2437,776 +2576,1449 @@
 
           <!-- 3 hlavní časy dne -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <i data-lucide="sunrise" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <div class="text-[11px] font-bold uppercase text-slate-400">Odjezd ráno</div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.morningDepartureTime || '08:15')}</div>
-                ${b.morningDepartureNote ? `<div class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(b.morningDepartureNote)}</div>` : ''}
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Odjezd ráno</div>
+                <div class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white leading-tight">${esc(b.morningDepartureTime || '08:15')}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(b.morningDepartureNote || 'Od chaty (skibusy)')}</div>
               </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-                <i data-lucide="flag" class="w-5 h-5"></i>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <div class="text-[11px] font-bold uppercase text-slate-400">Sraz pod sjezdovkou</div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.slopeMeetingTime || '15:30')}</div>
-                ${b.slopeMeetingNote ? `<div class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(b.slopeMeetingNote)}</div>` : ''}
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sraz pod sjezdovkou</div>
+                <div class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white leading-tight">${esc(b.slopeMeetingTime || '15:30')}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(b.slopeMeetingNote || 'U dolní stanice lanovky')}</div>
               </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
                 <i data-lucide="bus" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <div class="text-[11px] font-bold uppercase text-slate-400">Odjezd od sjezdovky</div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${esc(b.slopeDepartureTime || '16:00')}</div>
-                ${b.slopeDepartureNote ? `<div class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(b.slopeDepartureNote)}</div>` : ''}
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Odjezd od sjezdovky</div>
+                <div class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white leading-tight">${esc(b.slopeDepartureTime || '16:00')}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${esc(b.slopeDepartureNote || 'Z parkoviště Herlíkovice')}</div>
               </div>
             </div>
           </div>
 
-          <!-- SOS kontakty + Hlavní vedoucí -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3.5">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-              <i data-lucide="phone-call" class="w-4 h-4"></i> Rychlé SOS kontakty
-            </div>
-
-            <!-- Výrazná karta Hlavního vedoucího -->
-            ${leaderPhone ? `
-              <a href="tel:${esc(leaderTel)}" class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/70 transition">
+          <!-- Hlavní vedoucí (výrazná karta) + SOS kontakty -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Hlavní vedoucí -->
+            <div class="bg-emerald-50 dark:bg-emerald-950/35 rounded-2xl p-4 border-2 border-emerald-200 dark:border-emerald-800/80 shadow-xs flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="phone-call" class="w-5 h-5"></i>
                   </div>
                   <div class="min-w-0">
-                    <div class="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Hlavní vedoucí</div>
-                    <div class="font-extrabold text-base text-slate-900 dark:text-white truncate">${esc(leaderName || 'Hlavní vedoucí')}</div>
-                    <div class="text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">${esc(leaderPhone)}</div>
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Hlavní vedoucí</div>
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                      ${leaderName ? esc(leaderName) : 'Zatím nenastaven'}
+                    </div>
+                    ${leaderPhone ? `<div class="text-sm font-mono font-bold text-emerald-800 dark:text-emerald-200">${esc(leaderPhone)}</div>` : `<div class="text-xs text-emerald-700/80 dark:text-emerald-300/80">Telefon zatím není vyplněný</div>`}
                   </div>
                 </div>
-                <span class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-xs">
-                  <i data-lucide="phone" class="w-3.5 h-3.5"></i> Zavolat
-                </span>
-              </a>
-            ` : `
-              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-dashed border-emerald-300 dark:border-emerald-800">
-                <div class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                  Kontakt na hlavního vedoucího zatím není vyplněný.
-                </div>
-                ${isAdultUser() ? `
-                  <button onclick="openBoardModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
-                    + Nastavit kontakt
+              </div>
+
+              ${leaderPhoneHref ? `
+                <a href="${esc(leaderPhoneHref)}" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                  <i data-lucide="phone" class="w-4 h-4"></i>
+                  Zavolat hlavnímu vedoucímu
+                </a>
+              ` : (isAdultUser() ? `
+                <button type="button" onclick="openBoardModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  + Nastavit kontakt
+                </button>
+              ` : '')}
+            </div>
+
+            <!-- Důležitá čísla (IZS & Horská služba) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                Tísňová čísla (SOS)
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <a href="tel:1210" class="flex flex-col items-center justify-center p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950/70 transition text-center">
+                  <span class="text-lg font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">1210</span>
+                  <span class="text-[10px] font-bold text-rose-800/80 dark:text-rose-200/80 mt-0.5 leading-tight">Horská služba</span>
+                </a>
+                <a href="tel:155" class="flex flex-col items-center justify-center p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition text-center">
+                  <span class="text-lg font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">155</span>
+                  <span class="text-[10px] font-bold text-amber-800/80 dark:text-amber-200/80 mt-0.5 leading-tight">Záchranka</span>
+                </a>
+                <a href="tel:112" class="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-center">
+                  <span class="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">112</span>
+                  <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 leading-tight">Tísňová linka</span>
+                </a>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                Při úrazu na svahu nahlaste číslo sjezdovky / sloupu lanovky a počet zraněných.
+              </p>
+            </div>
+          </div>
+
+          <!-- Mapa sjezdovek + To-Do list vedoucích -->
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <!-- Mapa sjezdovek -->
+            <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="map" class="w-4 h-4 text-alpine-600 dark:text-alpine-400"></i>
+                  Mapa sjezdovek Herlíkovice – Bubákov
+                </h3>
+                ${!state.mapLoadError ? `
+                  <button type="button" data-src="${esc(mapUrl)}" onclick="openMapLightbox(this.dataset.src)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Zvětšit
                   </button>
                 ` : ''}
               </div>
-            `}
 
-            <!-- Tlačítka IZS -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              ${izsList.map(item => `
-                <a href="tel:${item.num}" class="${item.cls} rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-xs transition">
-                  <span class="text-lg font-extrabold leading-tight">${item.num}</span>
-                  <span class="text-[11px] font-semibold opacity-95">${item.label}</span>
-                </a>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Mapa sjezdovek Herlíkovice – Bubákov -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <i data-lucide="map" class="w-4 h-4 text-alpine-600 dark:text-alpine-400"></i>
-                Mapa sjezdovek Herlíkovice – Bubákov
-              </div>
-              ${!state.mapLoadError ? `
-                <button onclick="openMapLightbox()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5">
-                  <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> Zvětšit
-                </button>
-              ` : ''}
-            </div>
-
-            ${state.mapLoadError ? `
-              <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-1.5">
-                <div class="text-sm font-bold text-slate-700 dark:text-slate-200">Obrázek mapy (<code>${esc(mapUrl)}</code>) nebyl nalezen</div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Nahraj na GitHub obrázek mapy pojmenovaný <strong>mapa.jpg</strong> přímo vedle <code>index.html</code>.</p>
-              </div>
-            ` : `
-              <button type="button" onclick="openMapLightbox()" class="block w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 group relative">
-                <img src="${esc(mapUrl)}" alt="Mapa sjezdovek Herlíkovice – Bubákov" onerror="handleMapImageError()" class="w-full h-auto max-h-[420px] object-contain bg-slate-100 dark:bg-slate-950 transition group-hover:scale-[1.01]" />
-                <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-bold backdrop-blur-xs">Klepni pro zvětšení</span>
-              </button>
-            `}
-          </div>
-
-          <!-- Týmový To-Do list (jen pro dospěláky a admina) -->
-          ${isAdultUser() ? `
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3.5">
-              <div class="flex items-center justify-between">
-                <div class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <i data-lucide="check-square" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
-                  Týmový To-Do list
-                </div>
-                <span class="text-xs font-bold text-slate-400">${todos.filter(t => !t.done).length} zbývá</span>
-              </div>
-
-              <form onsubmit="addTodo(event)" class="flex gap-2">
-                <input id="todo-input" type="text" required placeholder="Přidat operativní úkol (např. Koupit izolepu)..." class="flex-1 min-w-0 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-alpine-500" />
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-extrabold shrink-0">Přidat</button>
-              </form>
-
-              <div class="space-y-1.5">
-                ${todos.length === 0 ? `<p class="text-xs text-slate-400 text-center py-3">Žádné otevřené úkoly.</p>` : todos.map(t => `
-                  <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${t.done ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 opacity-65' : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'}">
-                    <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
-                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}', this.checked)" class="w-4 h-4 mt-0.5 rounded text-emerald-600 shrink-0" />
-                      <div class="min-w-0">
-                        <div class="text-sm font-semibold ${t.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${esc(t.text)}</div>
-                        <div class="text-[10px] text-slate-400">
-                          Zadal(a): ${esc(t.createdBy || '—')}${t.done && t.doneBy ? ` • Splnil(a): ${esc(t.doneBy)}` : ''}
-                        </div>
-                      </div>
-                    </label>
-                    <button onclick="deleteTodo('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 shrink-0">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+              ${state.mapLoadError ? `
+                <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-6 text-center space-y-2.5">
+                  <i data-lucide="image-off" class="w-8 h-8 text-slate-400 mx-auto"></i>
+                  <div class="text-sm font-bold text-slate-700 dark:text-slate-200">Obrázek mapy se nepodařilo načíst (${esc(mapUrl)})</div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Nahraj soubor <code>mapa.jpg</code> na GitHub vedle <code>index.html</code> nebo nastav jinou adresu v úpravě nástěnky.</p>
+                  ${isAdultUser() ? `
+                    <button type="button" onclick="openBoardModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-alpine-600 text-white text-xs font-bold">
+                      Nastavit adresu mapy
                     </button>
+                  ` : ''}
+                </div>
+              ` : `
+                <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer group" data-src="${esc(mapUrl)}" onclick="openMapLightbox(this.dataset.src)">
+                  <img
+                    src="${esc(mapUrl)}"
+                    alt="Mapa sjezdovek Herlíkovice – Bubákov"
+                    onerror="handleMapImageError()"
+                    class="w-full h-auto max-h-96 object-cover group-hover:scale-[1.01] transition duration-200"
+                  />
+                </div>
+              `}
+            </div>
+
+            <!-- Rychlý To-Do list -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                  Úkoly a poznámky
+                </h3>
+                ${todos.length > 0 ? `<span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${doneTodos}/${todos.length} hotovo</span>` : ''}
+              </div>
+
+              ${isAdultUser() ? `
+                <form onsubmit="addTodo(event)" class="flex gap-2">
+                  <input id="todo-input" type="text" placeholder="Přidat úkol..." class="flex-1 min-w-0 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-alpine-500" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-xs shrink-0 transition">
+                    Přidat
+                  </button>
+                </form>
+              ` : ''}
+
+              <div class="space-y-2 flex-1 max-h-80 overflow-y-auto pr-0.5">
+                ${todos.length === 0 ? `
+                  <div class="py-8 text-center text-xs text-slate-400 font-semibold">Zatím žádné úkoly.</div>
+                ` : todos.map(t => `
+                  <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 ${t.done ? 'opacity-65' : ''}">
+                    <input
+                      type="checkbox"
+                      ${t.done ? 'checked' : ''}
+                      ${isAdultUser() ? `onchange="toggleTodo('${t.id}', this.checked)"` : 'disabled'}
+                      class="w-4 h-4 mt-0.5 rounded text-emerald-600 shrink-0 ${isAdultUser() ? 'cursor-pointer' : ''}"
+                    />
+                    <div class="flex-1 min-w-0">
+                      <div class="text-xs sm:text-sm font-semibold break-words ${t.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${esc(t.text)}</div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">
+                        ${t.done && t.doneBy ? `Splnil(a): ${esc(t.doneBy)}` : (t.createdBy ? `Přidal(a): ${esc(t.createdBy)}` : '')}
+                      </div>
+                    </div>
+                    ${isAdultUser() ? `
+                      <button type="button" onclick="deleteTodo('${t.id}')" title="Smazat úkol" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 transition shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    ` : ''}
                   </div>
                 `).join('')}
               </div>
             </div>
-          ` : ''}
+          </div>
         </div>
       `;
     }
 
     // -----------------------------------------------------------------------
-    // 2. SEKCE: TÝMOVÝ CHAT DOSPĚLÁKŮ (TEXT, FOTKY, HLASOVKY, PUSH)
+    // 2. SEKCE: CHAT PŘES CELOU ZÁLOŽKU (TEXT, FOTKY, HLASOVKY AŽ 3 MIN)
     // -----------------------------------------------------------------------
     function renderChat(container) {
-      if (!isAdultUser()) {
-        container.innerHTML = `<div class="p-8 text-center text-slate-500 text-sm">Týmový chat je dostupný jen pro dospěláky a admina.</div>`;
-        return;
-      }
-
       const msgs = getChat();
-      let lastDayLabel = '';
+      let lastDateLabel = '';
 
-      const msgsHtml = msgs.length === 0
-        ? `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-2 py-12">
-            <i data-lucide="messages-square" class="w-10 h-10 opacity-40"></i>
-            <p class="text-sm font-bold">Zatím žádné zprávy</p>
-            <p class="text-xs">Napiš zprávu, pošli fotku nebo nahraj hlasovku pro ostatní vedoucí.</p>
-          </div>`
-        : msgs.map(m => {
-            const dayLabel = formatDateDivider(m.createdAt);
-            const dividerHtml = dayLabel !== lastDayLabel
-              ? `<div class="flex justify-center my-2"><span class="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(dayLabel)}</span></div>`
-              : '';
-            lastDayLabel = dayLabel;
-
-            const isMine = m.authorId === state.session?.id;
-            const c = ACCOUNT_COLORS[m.authorColor] || ACCOUNT_COLORS.emerald;
-            const canDelete = isMine || isAdmin();
-
-            const bubbleClass = m.important
-              ? 'bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-500 text-slate-900 dark:text-rose-50'
-              : isMine
-                ? 'bg-alpine-600 dark:bg-sky-900/90 text-white border border-alpine-700/30 dark:border-sky-700/50'
-                : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700';
-
-            const timeClass = m.important
-              ? 'text-rose-600 dark:text-rose-300'
-              : isMine
-                ? 'text-white/75'
-                : 'text-slate-400';
-
-            return `
-              ${dividerHtml}
-              <div class="flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}">
-                ${!isMine ? `
-                  <div class="w-8 h-8 rounded-full ${c.bg} text-white flex items-center justify-center text-base shrink-0 shadow-xs" title="${esc(m.authorName || 'Dospělák')}">
-                    ${esc(m.authorAvatar || '🏂')}
-                  </div>
-                ` : ''}
-
-                <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-xs ${bubbleClass} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
-                  ${(!isMine || m.important) ? `
-                    <div class="flex items-center gap-1.5 mb-1">
-                      ${!isMine ? `<span class="text-xs font-extrabold ${m.important ? 'text-rose-700 dark:text-rose-300' : c.name}">${esc(m.authorName || 'Dospělák')}</span>` : ''}
-                      ${m.important ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase tracking-wider">Důležité</span>` : ''}
-                    </div>
-                  ` : ''}
-
-                  ${m.imageData ? `
-                    <button type="button" data-img="${m.imageData}" data-title="Fotka od ${esc(m.authorName || 'Dospělák')}" onclick="openMapLightbox(this.dataset.img, this.dataset.title)" class="block mb-1.5 overflow-hidden rounded-xl border border-black/10">
-                      <img src="${m.imageData}" alt="Fotka v chatu" class="max-h-72 w-auto object-cover rounded-xl" />
-                    </button>
-                  ` : ''}
-
-                  ${m.audioData ? `
-                    <div class="flex items-center gap-2 py-0.5">
-                      <audio controls src="${m.audioData}" class="voice-player w-52 sm:w-64"></audio>
-                      ${m.audioDuration ? `<span class="text-[10px] font-mono font-bold ${timeClass}">${formatDuration(m.audioDuration)}</span>` : ''}
-                    </div>
-                  ` : ''}
-
-                  ${m.text ? `<div class="text-sm leading-relaxed whitespace-pre-wrap break-words">${esc(m.text)}</div>` : ''}
-
-                  <div class="flex items-center justify-end gap-2 mt-1 text-[10px] font-semibold ${timeClass}">
-                    ${canDelete ? `
-                      <button type="button" onclick="deleteChatMessage('${m.id}')" title="Smazat zprávu" class="opacity-70 hover:opacity-100 transition">
-                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                      </button>
-                    ` : ''}
-                    <span>${formatTime(m.createdAt)}</span>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('');
+      const pushBtnClass = state.pushMode === 'all'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+        : state.pushMode === 'important'
+          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+          : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+      const pushBtnLabel = state.pushMode === 'all' ? 'Zapnuto' : state.pushMode === 'important' ? 'Jen !' : 'Vypnuto';
 
       container.innerHTML = `
-        <div class="flex-1 min-h-0 flex flex-col max-w-4xl w-full mx-auto bg-slate-100/70 dark:bg-slate-950 md:border-x border-slate-200 dark:border-slate-800">
-          <!-- Horní lišta chatu -->
-          <div class="shrink-0 px-3.5 sm:px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-alpine-600 text-white flex items-center justify-center shrink-0">
+        <div class="h-full w-full flex flex-col min-h-0 bg-slate-50 dark:bg-slate-950">
+          <!-- Horní pruh chatu -->
+          <div class="shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 max-w-5xl">
+              <div class="w-9 h-9 rounded-xl bg-alpine-100 dark:bg-alpine-900/60 text-alpine-600 dark:text-alpine-400 flex items-center justify-center shrink-0">
                 <i data-lucide="messages-square" class="w-4 h-4"></i>
               </div>
               <div class="min-w-0">
-                <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">Týmový chat dospěláků</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">${msgs.length} zpráv • text, fotky i hlasovky</p>
+                <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">Týmový chat dospěláků</h2>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">${msgs.length} zpráv • text, fotky i hlasovky</div>
               </div>
             </div>
-
-            <button type="button" onclick="openPushModal()" title="Nastavení Push notifikací" class="px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border shrink-0 transition ${
-              state.pushMode === 'off'
-                ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                : state.pushMode === 'important'
-                  ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
-                  : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-            }">
+            <button type="button" onclick="openPushModal()" title="Nastavení Push notifikací" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold shrink-0 transition ${pushBtnClass}">
               <i data-lucide="${state.pushMode === 'off' ? 'bell-off' : 'bell-ring'}" class="w-3.5 h-3.5"></i>
-              <span>${state.pushMode === 'all' ? 'Všechny' : state.pushMode === 'important' ? 'Jen !' : 'Vypnuto'}</span>
+              <span class="hidden sm:inline">${pushBtnLabel}</span>
             </button>
           </div>
 
           <!-- Výpis zpráv -->
-          <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 space-y-2.5">
-            ${msgsHtml}
+          <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4">
+            <div class="max-w-4xl mx-auto space-y-3">
+              ${msgs.length === 0 ? `
+                <div class="py-16 text-center space-y-2">
+                  <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+                    <i data-lucide="message-circle" class="w-6 h-6"></i>
+                  </div>
+                  <div class="text-sm font-bold text-slate-600 dark:text-slate-300">Zatím tu nejsou žádné zprávy</div>
+                  <div class="text-xs text-slate-400">Napiš zprávu, pošli fotku ze svahu nebo nahraj hlasovku až na 3 minuty.</div>
+                </div>
+              ` : msgs.map(m => {
+                const isMine = m.authorId === state.session?.id;
+                const c = ACCOUNT_COLORS[m.authorColor] || ACCOUNT_COLORS.emerald;
+                const dateLabel = formatDateDivider(m.createdAt);
+                const showDate = dateLabel && dateLabel !== lastDateLabel;
+                if (showDate) lastDateLabel = dateLabel;
+                const canDelete = isMine || isAdmin();
+                const isImp = !!m.important;
+
+                const bubbleClass = isImp
+                  ? (isMine
+                      ? 'bg-rose-600 text-white border border-rose-500 shadow-sm rounded-br-md'
+                      : 'bg-rose-50 dark:bg-rose-950/55 text-slate-900 dark:text-white border-2 border-rose-400 dark:border-rose-700 shadow-sm rounded-bl-md')
+                  : (isMine
+                      ? 'bg-alpine-600 text-white shadow-xs rounded-br-md'
+                      : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 shadow-xs rounded-bl-md');
+
+                return `
+                  ${showDate ? `
+                    <div class="flex items-center justify-center py-2">
+                      <span class="px-3 py-1 rounded-full bg-slate-200/80 dark:bg-slate-800 text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">${esc(dateLabel)}</span>
+                    </div>
+                  ` : ''}
+
+                  <div class="flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}">
+                    ${!isMine ? `
+                      <div class="w-8 h-8 rounded-full ${c.bg} text-white flex items-center justify-center text-sm shrink-0 shadow-xs mb-0.5" title="${esc(m.authorName || 'Dospělák')}">
+                        ${esc(m.authorAvatar || '🏂')}
+                      </div>
+                    ` : ''}
+
+                    <div class="max-w-[82%] sm:max-w-[68%] rounded-2xl px-3.5 py-2.5 ${bubbleClass} space-y-1.5">
+                      ${(!isMine || isImp) ? `
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                          ${!isMine ? `<span class="text-[11px] font-extrabold ${isImp ? 'text-rose-700 dark:text-rose-300' : c.name}">${esc(m.authorName || 'Dospělák')}</span>` : ''}
+                          ${isImp ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${isMine ? 'bg-white/25 text-white' : 'bg-rose-600 text-white'}">❗ Důležité</span>` : ''}
+                        </div>
+                      ` : ''}
+
+                      ${m.imageData ? `
+                        <div class="pt-0.5">
+                          <img
+                            src="${esc(m.imageData)}"
+                            alt="Fotka v chatu"
+                            data-title="Fotka od ${esc(m.authorName || 'Dospělák')}"
+                            onclick="openMapLightbox(this.src, this.dataset.title)"
+                            class="rounded-xl max-h-72 w-auto max-w-full object-cover cursor-pointer hover:opacity-95 transition border ${isMine ? 'border-white/20' : 'border-slate-200 dark:border-slate-700'}"
+                          />
+                        </div>
+                      ` : ''}
+
+                      ${m.audioData ? `
+                        <div class="space-y-1 pt-0.5">
+                          <div class="flex items-center gap-1.5 text-[10px] font-bold ${isMine ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}">
+                            <span>🎤 Hlasovka</span>
+                            ${m.audioDuration ? `<span class="tabular-nums">• ${formatDuration(m.audioDuration)}</span>` : ''}
+                          </div>
+                          <audio controls preload="metadata" class="voice-player w-56 sm:w-64" src="${esc(m.audioData)}"></audio>
+                        </div>
+                      ` : ''}
+
+                      ${m.text ? `
+                        <p class="text-[13.5px] sm:text-sm leading-relaxed whitespace-pre-wrap break-words">${esc(m.text)}</p>
+                      ` : ''}
+
+                      <div class="flex items-center justify-end gap-2 pt-0.5 text-[10px] font-semibold ${isMine ? 'text-white/80' : 'text-slate-400'}">
+                        ${canDelete ? `
+                          <button type="button" onclick="deleteChatMessage('${m.id}')" title="Smazat zprávu" class="hover:text-rose-300 transition ${isMine ? 'text-white/65' : 'text-slate-400 hover:text-rose-500'}">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                          </button>
+                        ` : ''}
+                        <span class="tabular-nums">${formatTime(m.createdAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
 
-          <!-- Náhled přiložené fotky -->
+          <!-- Náhled vybrané fotky před odesláním -->
           ${state.chatPendingImage ? `
-            <div class="shrink-0 px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <img src="${state.chatPendingImage}" alt="Náhled fotky" class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700" />
-                <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Fotka připravena k odeslání</div>
+            <div class="shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2">
+              <div class="max-w-4xl mx-auto flex items-center gap-3">
+                <img src="${esc(state.chatPendingImage)}" alt="Náhled fotky" class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+                <div class="flex-1 min-w-0 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Fotka připravena k odeslání
+                  <div class="text-[10px] font-normal text-slate-400">Můžeš k ní níže připsat popisek.</div>
+                </div>
+                <button type="button" onclick="clearChatPendingImage()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-600 transition shrink-0" title="Odebrat fotku">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
               </div>
-              <button type="button" onclick="clearChatPendingImage()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
             </div>
           ` : ''}
 
-          <!-- Spodní lišta pro psaní / fotky / hlasovky -->
-          <div class="shrink-0 px-2.5 sm:px-4 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-            ${state.isRecording ? `
-              <div class="flex items-center justify-between gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-2xl px-3.5 py-2">
-                <div class="flex items-center gap-2 text-rose-700 dark:text-rose-300 text-xs font-extrabold">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
-                  <span>Nahrávám hlasovku…</span>
-                  <span id="recording-timer" class="font-mono">${formatDuration(state.recordingSeconds)} / ${formatDuration(MAX_VOICE_SECONDS)}</span>
+          <!-- Spodní lišta pro psaní / fotku / hlasovku -->
+          <div class="shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2.5 sm:px-6 py-2.5">
+            <div class="max-w-4xl mx-auto">
+              ${state.isRecording ? `
+                <div class="flex items-center justify-between gap-2 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-2xl px-3.5 py-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse shrink-0"></span>
+                    <span class="text-xs font-extrabold text-rose-700 dark:text-rose-300">Nahrávám...</span>
+                    <span id="recording-timer" class="text-xs font-mono font-bold text-rose-800 dark:text-rose-200 tabular-nums">${formatDuration(state.recordingSeconds)} / ${formatDuration(MAX_VOICE_SECONDS)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="cancelVoiceRecording()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">
+                      Zrušit
+                    </button>
+                    <button type="button" onclick="stopVoiceRecording()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1">
+                      <i data-lucide="send" class="w-3.5 h-3.5"></i> Poslat
+                    </button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="cancelVoiceRecording()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700">Zrušit</button>
-                  <button type="button" onclick="stopVoiceRecording()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1">
-                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Odeslat
+              ` : `
+                <form onsubmit="sendChatMessage(event)" class="flex items-center gap-1.5 sm:gap-2">
+                  <!-- Přepínač Důležité (!) -->
+                  <button
+                    type="button"
+                    onclick="toggleChatImportant()"
+                    title="Označit jako důležité (!)"
+                    class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm border shrink-0 transition ${
+                      state.chatImportant
+                        ? 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:border-rose-400'
+                    }"
+                  >!</button>
+
+                  <!-- Nahrání fotky -->
+                  <label title="Poslat fotku" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-400 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <input type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)" />
+                  </label>
+
+                  <!-- Textové pole -->
+                  <input
+                    id="chat-text-input"
+                    type="text"
+                    value="${esc(state.chatDraft || '')}"
+                    oninput="setChatDraft(this.value)"
+                    placeholder="${state.chatImportant ? 'Důležitá zpráva...' : 'Napsat zprávu...'}"
+                    class="flex-1 min-w-0 h-10 border ${state.chatImportant ? 'border-rose-400 dark:border-rose-700 ring-1 ring-rose-400/40' : 'border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-800 rounded-xl px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-alpine-500"
+                  />
+
+                  <!-- Hlasovka (až 3 minuty) -->
+                  <button
+                    type="button"
+                    onclick="startVoiceRecording()"
+                    title="Nahrát hlasovku (až 3 min)"
+                    class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-400 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 transition"
+                  >
+                    <i data-lucide="mic" class="w-4 h-4"></i>
                   </button>
-                </div>
-              </div>
-            ` : `
-              <form onsubmit="sendChatMessage(event)" class="flex items-center gap-1.5 sm:gap-2">
-                <button type="button" onclick="toggleChatImportant()" title="Označit jako důležité (!)" class="w-10 h-10 rounded-xl font-extrabold text-sm flex items-center justify-center shrink-0 border transition ${
-                  state.chatImportant
-                    ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:border-rose-400'
-                }">!</button>
 
-                <label title="Přiložit fotku" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer transition">
-                  <i data-lucide="camera" class="w-4 h-4"></i>
-                  <input type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)" />
-                </label>
-
-                <button type="button" onclick="startVoiceRecording()" title="Nahrát hlasovku (až 3 min)" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 transition">
-                  <i data-lucide="mic" class="w-4 h-4"></i>
-                </button>
-
-                <input id="chat-text-input" type="text" value="${esc(state.chatDraft || '')}" oninput="setChatDraft(this.value)" placeholder="${state.chatImportant ? 'Důležitá zpráva...' : 'Napiš zprávu...'}" class="flex-1 min-w-0 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-alpine-500" />
-
-                <button type="submit" title="Odeslat" class="w-10 h-10 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white flex items-center justify-center shrink-0 shadow-xs transition">
-                  <i data-lucide="send" class="w-4 h-4"></i>
-                </button>
-              </form>
-            `}
+                  <!-- Odeslat -->
+                  <button
+                    type="submit"
+                    title="Odeslat zprávu"
+                    class="w-10 h-10 rounded-xl ${state.chatImportant ? 'bg-rose-600 hover:bg-rose-700' : 'bg-alpine-600 hover:bg-alpine-700'} text-white flex items-center justify-center shrink-0 shadow-xs transition"
+                  >
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                  </button>
+                </form>
+              `}
+            </div>
           </div>
         </div>
       `;
-      scrollChatToBottom();
     }
 
     // -----------------------------------------------------------------------
-    // 3. SEKCE: DOPRAVA (SKIBUSY, AUTA A CHECK-IN)
+    // 3. SEKCE: DOPRAVA (DOSPĚLÁCI NAHOŘE, OBSADENOST, MODERNÍ VÝBĚR, SBALENÍ)
     // -----------------------------------------------------------------------
     function renderDoprava(container) {
       const vehicles = getVehicles();
       const people = getPeople();
-      const unassigned = people
-        .filter(p => !p.vehicleId || !vehicles.some(v => v.id === p.vehicleId))
-        .sort(sortAdultsFirst);
-      const boardedCount = people.filter(p => p.checkedIn).length;
-
-      const renderPassengerRow = (p) => {
-        const adult = isAdultPerson(p.role);
-        return `
-          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition ${
-            p.checkedIn
-              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
-              : adult
-                ? 'bg-indigo-50/45 dark:bg-indigo-950/25 border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500'
-                : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'
-          }">
-            <label class="flex items-center gap-2.5 min-w-0 flex-1 ${isAdultUser() ? 'cursor-pointer' : ''}">
-              <input type="checkbox" ${p.checkedIn ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleCheckIn('${p.id}', this.checked)" class="w-4 h-4 rounded text-emerald-600 shrink-0" />
-              <span class="text-xs sm:text-sm font-bold truncate ${p.checkedIn ? 'text-emerald-900 dark:text-emerald-200' : ''}">${esc(p.name)}</span>
-              ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
-              ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="event.preventDefault(); showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
-            </label>
-            ${isAdultUser() ? `
-              <button type="button" onclick="openVehiclePicker('${p.id}')" title="Změnit vozidlo" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-300 dark:hover:border-alpine-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold shrink-0 transition">
-                <i data-lucide="arrow-left-right" class="w-3 h-3 text-alpine-600 dark:text-alpine-400"></i>
-                <span class="hidden sm:inline">Přesunout</span>
-              </button>
-            ` : ''}
-          </div>
-        `;
-      };
+      const unassigned = people.filter(p => !p.vehicleId).sort(sortAdultsFirst);
+      const boardedTotal = people.filter(p => p.vehicleId && p.checkedIn).length;
+      const assignedTotal = people.filter(p => p.vehicleId).length;
+      const allCollapsed = vehicles.length > 0 && vehicles.every(v => state.collapsedVehicles.includes(v.id));
+      // Od md (768px) vždy min. 2 auta vedle sebe; od 3 vozidel na širokém displeji 3 sloupce
+      const vehicleGridCols = vehicles.length >= 3
+        ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+        : 'grid-cols-1 md:grid-cols-2';
 
       container.innerHTML = `
         <div class="space-y-5 animate-fade-in">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Doprava</h2>
               <p class="text-xs text-slate-500 dark:text-slate-400">
-                Nastoupeno: <strong>${boardedCount} / ${people.length}</strong> • Nezařazeno: <strong>${unassigned.length}</strong>
+                Zařazeno: <strong>${assignedTotal}/${people.length}</strong> • Nastoupilo: <strong>${boardedTotal}</strong>
               </p>
             </div>
-            ${isAdultUser() ? `
-              <div class="flex items-center gap-2">
-                <button onclick="resetAllCheckIn()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              ${vehicles.length > 1 ? `
+                <button type="button" onclick="toggleAllVehiclesCollapse(${!allCollapsed})" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="${allCollapsed ? 'chevrons-down' : 'chevrons-up'}" class="w-3.5 h-3.5"></i>
+                  ${allCollapsed ? 'Rozbalit vše' : 'Sbalit vše'}
+                </button>
+              ` : ''}
+              ${(isAdultUser() && boardedTotal > 0) ? `
+                <button type="button" onclick="resetAllCheckIn()" class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset nástupu
                 </button>
-                <button onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Vozidlo
+              ` : ''}
+              ${isAdultUser() ? `
+                <button type="button" onclick="openVehicleModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat vozidlo
                 </button>
-              </div>
-            ` : ''}
+              ` : ''}
+            </div>
           </div>
 
-          ${unassigned.length > 0 ? `
-            <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 space-y-2.5">
-              <div class="text-xs font-extrabold uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                <i data-lucide="alert-circle" class="w-4 h-4"></i> Nezařazení do vozidel (${unassigned.length})
+          <!-- Nezařazení cestující (vždy nahoře pro rychlé rozřazování) -->
+          ${unassigned.length === 0 ? `
+            <div class="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl px-4 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+              <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+              </span>
+              <span>Všichni mají přiřazené místo v dopravě 🎉</span>
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Nezařazení do auta</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${unassigned.length}</span>
+                </h3>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                ${unassigned.map(p => `
-                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2 border border-amber-200/70 dark:border-slate-700 shadow-sm">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="text-xs sm:text-sm font-bold truncate">${esc(p.name)}</span>
-                      ${isAdultPerson(p.role) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
-                      ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
-                    </div>
-                    ${(isAdultUser() && vehicles.length > 0) ? `
-                      <button type="button" onclick="openVehiclePicker('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-alpine-50 hover:bg-alpine-100 dark:bg-alpine-950/60 dark:hover:bg-alpine-900/60 border border-alpine-200 dark:border-alpine-800 text-alpine-700 dark:text-alpine-300 text-[11px] font-extrabold shrink-0 transition">
-                        Přiřadit
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                      </button>
-                    ` : ''}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${vehicles.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Zatím nejsou přidaná žádná vozidla.</div>` : vehicles.map(v => {
-              const pass = people.filter(p => p.vehicleId === v.id).sort(sortAdultsFirst);
-              const adults = pass.filter(p => isAdultPerson(p.role));
-              const kids = pass.filter(p => !isAdultPerson(p.role));
-              const vBoarded = pass.filter(p => p.checkedIn).length;
-              const cap = Number(v.capacity) || 0;
-              const free = cap - pass.length;
-              const over = pass.length > cap;
-              const pct = cap > 0 ? Math.min(100, Math.round((pass.length / cap) * 100)) : 0;
-              const barColor = over ? 'bg-rose-500' : (cap > 0 && free <= 0) ? 'bg-amber-500' : 'bg-alpine-500';
-
-              return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-                  <div class="p-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${esc(v.name)}</h3>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${over ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200' : 'bg-alpine-100 text-alpine-800 dark:bg-alpine-900/60 dark:text-alpine-200'}">
-                            ${pass.length} / ${cap} míst
-                          </span>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-                            ✓ ${vBoarded}/${pass.length}
-                          </span>
-                        </div>
-                        ${v.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(v.note)}</p>` : ''}
+                ${unassigned.map(p => {
+                  const adult = isAdultPerson(p.role);
+                  return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${
+                      adult
+                        ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border-indigo-200/70 dark:border-indigo-900/60'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+                    }">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-bold text-sm truncate">${esc(p.name)}</span>
+                        ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
                       </div>
                       ${isAdultUser() ? `
-                        <div class="flex items-center gap-1 shrink-0">
-                          <button onclick="openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                          <button onclick="deleteVehicle('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                        </div>
+                        <button type="button" onclick="openVehiclePicker('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-alpine-600 hover:bg-alpine-700 text-white text-[11px] font-bold shrink-0 transition">
+                          Přiřadit
+                        </button>
                       ` : ''}
                     </div>
-                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
-                      <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                  <div class="p-3 space-y-1.5 flex-1">
-                    ${pass.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím nikdo nezařazený</p>` : `
-                      ${adults.length > 0 ? `
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600/80 dark:text-indigo-400/80 px-1 pt-0.5">
-                          Dospěláci (${adults.length})
-                        </div>
-                        ${adults.map(renderPassengerRow).join('')}
-                      ` : ''}
-                      ${kids.length > 0 ? `
-                        ${adults.length > 0 ? `
-                          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-2">
-                            Děti (${kids.length})
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `}
+
+          <!-- Karty vozidel (min. 2 vedle sebe od 768px) -->
+          ${vehicles.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              Zatím nejsou přidaná žádná auta ani skibusy.
+            </div>
+          ` : `
+            <div class="grid ${vehicleGridCols} gap-4 items-start">
+              ${vehicles.map(v => {
+                const pass = people.filter(p => p.vehicleId === v.id).sort(sortAdultsFirst);
+                const cap = Number(v.capacity) || 0;
+                const over = cap > 0 && pass.length > cap;
+                const full = cap > 0 && pass.length === cap;
+                const pct = cap > 0 ? Math.min(100, Math.round((pass.length / cap) * 100)) : 0;
+                const barColor = over ? 'bg-rose-500' : full ? 'bg-amber-500' : 'bg-emerald-500';
+                const boarded = pass.filter(p => p.checkedIn).length;
+                const isCollapsed = state.collapsedVehicles.includes(v.id);
+                let adultHeaderShown = false;
+                let kidsHeaderShown = false;
+
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                    <div onclick="toggleVehicleCollapse('${v.id}')" class="p-4 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">🚌 ${esc(v.name)}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                              over
+                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
+                                : full
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                            }">${pass.length}/${cap}</span>
                           </div>
-                        ` : ''}
-                        ${kids.map(renderPassengerRow).join('')}
-                      ` : ''}
-                    `}
+                          <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                            ${v.note ? `<span>${esc(v.note)}</span>` : ''}
+                            ${pass.length > 0 ? `<span class="font-bold text-slate-600 dark:text-slate-300">Nastoupilo: ${boarded}/${pass.length}</span>` : ''}
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                          ${isAdultUser() ? `
+                            <button type="button" onclick="event.stopPropagation(); openVehicleModal('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700" title="Upravit vozidlo">
+                              <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); deleteVehicle('${v.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Smazat vozidlo">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          ` : ''}
+                          <div class="p-1.5 text-slate-400">
+                            <i data-lucide="${isCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                      </div>
+                    </div>
+
+                    ${!isCollapsed ? `
+                      <div class="px-4 pb-4 pt-1 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                        ${pass.length === 0 ? `
+                          <div class="py-4 text-center text-xs text-slate-400 font-semibold">Vozidlo je zatím prázdné.</div>
+                        ` : pass.map(p => {
+                          const adult = isAdultPerson(p.role);
+                          let dividerHtml = '';
+                          if (adult && !adultHeaderShown) {
+                            adultHeaderShown = true;
+                            dividerHtml = `<div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 pt-2 pb-0.5">Dospěláci</div>`;
+                          } else if (!adult && !kidsHeaderShown) {
+                            kidsHeaderShown = true;
+                            dividerHtml = `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pt-2 pb-0.5">Děti</div>`;
+                          }
+
+                          return `
+                            ${dividerHtml}
+                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${
+                              adult
+                                ? 'bg-indigo-50/65 dark:bg-indigo-950/30 border-indigo-200/70 dark:border-indigo-900/60'
+                                : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/60'
+                            }">
+                              <label class="flex items-center gap-2.5 min-w-0 flex-1 ${isAdultUser() ? 'cursor-pointer' : ''}">
+                                <input
+                                  type="checkbox"
+                                  ${p.checkedIn ? 'checked' : ''}
+                                  ${isAdultUser() ? `onchange="toggleCheckIn('${p.id}', this.checked)"` : 'disabled'}
+                                  class="w-4 h-4 rounded text-emerald-600 shrink-0"
+                                />
+                                <span class="font-bold text-sm truncate ${p.checkedIn ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-900 dark:text-white'}">${esc(p.name)}</span>
+                                ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
+                                ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="event.preventDefault(); showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0" title="Zdravotní poznámka">!</button>` : ''}
+                              </label>
+                              ${isAdultUser() ? `
+                                <button type="button" onclick="openVehiclePicker('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0 transition">
+                                  Přesunout
+                                </button>
+                              ` : ''}
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
                   </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         </div>
       `;
     }
 
     // -----------------------------------------------------------------------
-    // 4. SEKCE: DRUŽSTVA NA SVAHU
+    // 4. SEKCE: DRUŽSTVA (SEMAFOR, FILTRY, OBOJE, MARODI, SBALOVACÍ KARTY)
     // -----------------------------------------------------------------------
     function renderDruzstva(container) {
       const teams = getTeams();
       const people = getPeople();
       const skiers = people.filter(p => p.gear !== 'nelyzar');
-      const unassigned = skiers
-        .filter(p => !p.teamId || !teams.some(t => t.id === p.teamId))
-        .sort(sortAdultsFirst);
-      const atChataCount = skiers.filter(p => p.atChata).length;
+      const atChataList = skiers.filter(p => p.atChata);
+      const activeOnSlope = skiers.filter(p => !p.atChata);
+      const allUnassigned = skiers.filter(p => !p.teamId).sort(sortAdultsFirst);
+      const allCollapsed = teams.length > 0 && teams.every(t => state.collapsedTeams.includes(t.id));
+
+      const isBeginner = (p) => {
+        if (p.gear === 'oboje') return (p.skillLyze || p.skill) === 'neumi' || (p.skillSnb || p.skill) === 'neumi';
+        if (p.gear === 'snb') return (p.skillSnb || p.skill) === 'neumi';
+        return (p.skillLyze || p.skill) === 'neumi';
+      };
+
+      const unassignedFilterDefs = [
+        { key: 'all',   label: 'Vše',     count: allUnassigned.length },
+        { key: 'lyze',  label: '🎿 Lyže', count: allUnassigned.filter(p => p.gear === 'lyze').length },
+        { key: 'snb',   label: '🏂 SNB',  count: allUnassigned.filter(p => p.gear === 'snb').length },
+        { key: 'oboje', label: 'Oboje',   count: allUnassigned.filter(p => p.gear === 'oboje').length },
+        { key: 'neumi', label: 'Neumí',   count: allUnassigned.filter(isBeginner).length },
+      ];
+
+      const filteredUnassigned = allUnassigned.filter(p => {
+        const f = state.unassignedTeamFilter;
+        if (f === 'all') return true;
+        if (f === 'neumi') return isBeginner(p);
+        return p.gear === f;
+      });
 
       container.innerHTML = `
         <div class="space-y-5 animate-fade-in">
+          <!-- Hlavička + rychlé přehledy -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Družstva</h2>
+              <div class="flex items-center gap-2 flex-wrap mt-1">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200 text-[11px] font-extrabold">
+                  Na svahu: ${activeOnSlope.length}
+                </span>
+                <button type="button" onclick="openAtChataModal()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:hover:bg-amber-900/80 dark:text-amber-200 text-[11px] font-extrabold transition">
+                  🏠 Na chatě / marod: ${atChataList.length}
+                </button>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[11px] font-bold">
+                  Nezařazeno: ${allUnassigned.length}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              ${teams.length > 1 ? `
+                <button type="button" onclick="toggleAllTeamsCollapse(${!allCollapsed})" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="${allCollapsed ? 'chevrons-down' : 'chevrons-up'}" class="w-3.5 h-3.5"></i>
+                  ${allCollapsed ? 'Rozbalit vše' : 'Sbalit vše'}
+                </button>
+              ` : ''}
+              ${isAdultUser() ? `
+                <button type="button" onclick="openTeamModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat družstvo
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Nezařazení lyžaři a snowboardisté (vždy nahoře s rychlými filtry) -->
+          ${allUnassigned.length === 0 ? `
+            <div class="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl px-4 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+              <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+              </span>
+              <span>Všichni lyžaři i snowboardisté jsou rozřazení do družstev 🎉</span>
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Nezařazení do družstva</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${allUnassigned.length}</span>
+                </h3>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${unassignedFilterDefs.map(f => {
+                  const active = state.unassignedTeamFilter === f.key;
+                  return `
+                    <button type="button" onclick="setUnassignedTeamFilter('${f.key}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition ${
+                      active
+                        ? 'bg-alpine-600 border-alpine-600 text-white shadow-xs'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-alpine-400'
+                    }">
+                      <span>${f.label}</span>
+                      <span class="px-1.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'}">${f.count}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${filteredUnassigned.length === 0 ? `
+                <div class="text-xs text-slate-500 py-2">Tomuto filtru neodpovídá žádná nezařazená osoba.</div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${filteredUnassigned.map(p => {
+                    const adult = isAdultPerson(p.role);
+                    return `
+                      <div class="p-3 rounded-xl border space-y-2 ${
+                        adult
+                          ? 'bg-indigo-50/60 dark:bg-indigo-950/25 border-indigo-200/70 dark:border-indigo-900/60'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
+                      }">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                              <span class="font-extrabold text-sm truncate">${esc(p.name)}</span>
+                              ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">Dosp.</span>` : ''}
+                              ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold">!</button>` : ''}
+                            </div>
+                          </div>
+                          ${isAdultUser() ? `
+                            <button type="button" onclick="openTeamPicker('${p.id}')" class="px-2.5 py-1 rounded-lg bg-alpine-600 hover:bg-alpine-700 text-white text-[11px] font-bold shrink-0 transition">
+                              Přiřadit
+                            </button>
+                          ` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 flex-wrap">
+                          ${renderGearBadgesHtml(p)}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `}
+
+          <!-- Karty družstev (min. 2 vedle sebe od 768px) -->
+          ${teams.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              Zatím nejsou vytvořená žádná družstva.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              ${teams.map(t => {
+                const tc = TEAM_COLORS[t.color] || TEAM_COLORS.blue;
+                const members = people.filter(p => p.teamId === t.id).sort(sortAdultsFirst);
+                const activeMembers = members.filter(p => !p.atChata);
+                const checkedCount = activeMembers.filter(p => p.teamCheckedIn).length;
+                const isCollapsed = state.collapsedTeams.includes(t.id);
+
+                // Semafor složení družstva (aktivní členové na svahu)
+                const skillCounts = { umi: 0, stalo: 0, neumi: 0 };
+                activeMembers.forEach(p => {
+                  const g = getCurrentGear(p);
+                  const sk = g === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill);
+                  if (skillCounts[sk] !== undefined) skillCounts[sk] += 1;
+                });
+
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 ${tc.border} shadow-xs overflow-hidden">
+                    <div onclick="toggleTeamCollapse('${t.id}')" class="p-4 cursor-pointer ${tc.bg} hover:opacity-95 transition space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="w-3 h-3 rounded-full ${tc.dot} shrink-0"></span>
+                            <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${esc(t.name)}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${tc.badge}">${activeMembers.length} na svahu</span>
+                          </div>
+                          <div class="flex items-center gap-2.5 flex-wrap text-xs text-slate-600 dark:text-slate-300 mt-1">
+                            <span>Dospělák: <strong>${esc(t.leader || '—')}</strong></span>
+                            ${(skillCounts.umi || skillCounts.stalo || skillCounts.neumi) ? `
+                              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/75 dark:bg-slate-900/60 text-[10px] font-extrabold">
+                                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${skillCounts.umi}</span>
+                                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>${skillCounts.stalo}</span>
+                                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>${skillCounts.neumi}</span>
+                              </span>
+                            ` : ''}
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                          ${isAdultUser() ? `
+                            <button type="button" onclick="event.stopPropagation(); openTeamModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white/70 dark:hover:bg-slate-800" title="Upravit družstvo">
+                              <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); deleteTeam('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Smazat družstvo">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          ` : ''}
+                          <div class="p-1.5 text-slate-500">
+                            <i data-lucide="${isCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    ${!isCollapsed ? `
+                      <div class="p-4 space-y-3 border-t border-slate-100 dark:border-slate-800">
+                        <!-- Živá poznámka ze svahu -->
+                        ${isAdultUser() ? `
+                          <input
+                            type="text"
+                            value="${esc(t.status || '')}"
+                            placeholder="Živá poznámka ze svahu (např. sjezdovka č. 1, oběd 12:00)..."
+                            onchange="updateTeamStatus('${t.id}', this.value)"
+                            class="w-full text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-alpine-500"
+                          />
+                        ` : (t.status ? `
+                          <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                            ${esc(t.status)}
+                          </div>
+                        ` : '')}
+
+                        <!-- Počítání hlav -->
+                        ${(isAdultUser() && activeMembers.length > 0) ? `
+                          <div class="flex items-center justify-between gap-2 text-[11px]">
+                            <span class="font-bold text-slate-500 dark:text-slate-400">Odškrtnuto na svahu: <strong class="text-slate-800 dark:text-white">${checkedCount}/${activeMembers.length}</strong></span>
+                            ${checkedCount > 0 ? `
+                              <button type="button" onclick="resetTeamCheckIn('${t.id}')" class="font-bold text-amber-600 dark:text-amber-400 hover:underline">
+                                Resetovat počítání
+                              </button>
+                            ` : ''}
+                          </div>
+                        ` : ''}
+
+                        <!-- Členové družstva -->
+                        <div class="space-y-2">
+                          ${members.length === 0 ? `
+                            <div class="py-4 text-center text-xs text-slate-400 font-semibold">V družstvu zatím nikdo není.</div>
+                          ` : members.map(p => {
+                            const adult = isAdultPerson(p.role);
+                            const curGear = getCurrentGear(p);
+                            const curSkill = curGear === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill);
+
+                            return `
+                              <div class="p-2.5 rounded-xl border space-y-2 ${
+                                p.atChata
+                                  ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/70 opacity-75'
+                                  : adult
+                                    ? 'bg-indigo-50/60 dark:bg-indigo-950/25 border-indigo-200/70 dark:border-indigo-900/60'
+                                    : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/70'
+                              }">
+                                <div class="flex items-start justify-between gap-2">
+                                  <div class="flex items-start gap-2 min-w-0 flex-1">
+                                    ${(isAdultUser() && !p.atChata) ? `
+                                      <input
+                                        type="checkbox"
+                                        ${p.teamCheckedIn ? 'checked' : ''}
+                                        onchange="toggleTeamCheckIn('${p.id}', this.checked)"
+                                        class="w-4 h-4 mt-0.5 rounded text-emerald-600 shrink-0 cursor-pointer"
+                                      />
+                                    ` : ''}
+                                    <div class="min-w-0">
+                                      <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-bold text-sm truncate ${p.teamCheckedIn && !p.atChata ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-900 dark:text-white'}">${esc(p.name)}</span>
+                                        ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">Dosp.</span>` : ''}
+                                        ${p.gear === 'oboje' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200">Oboje</span>` : ''}
+                                        ${p.atChata ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-200/80 text-amber-900 dark:bg-amber-900/70 dark:text-amber-200">Na chatě</span>` : ''}
+                                        ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold" title="Zdravotní poznámka">!</button>` : ''}
+                                      </div>
+
+                                      <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                                        ${renderSkillPillHtml(curSkill, curGear === 'snb' ? '🏂 SNB •' : '🎿 Lyže •')}
+                                        ${(isAdultUser() && p.gear === 'oboje') ? `
+                                          <div class="inline-flex rounded-lg overflow-hidden border border-violet-200 dark:border-violet-800 text-[10px] font-extrabold">
+                                            <button type="button" onclick="setActiveGear('${p.id}', 'lyze')" class="px-1.5 py-0.5 ${curGear === 'lyze' ? 'bg-violet-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-500'}">Lyže</button>
+                                            <button type="button" onclick="setActiveGear('${p.id}', 'snb')" class="px-1.5 py-0.5 ${curGear === 'snb' ? 'bg-violet-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-500'}">SNB</button>
+                                          </div>
+                                        ` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  ${isAdultUser() ? `
+                                    <div class="flex items-center gap-1 shrink-0">
+                                      <button type="button" onclick="toggleAtChata('${p.id}', ${!p.atChata})" title="${p.atChata ? 'Vrátit na svah' : 'Označit jako na chatě / marod'}" class="px-2 py-1 rounded-lg border text-[10px] font-extrabold transition ${
+                                        p.atChata
+                                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
+                                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 hover:border-amber-400'
+                                      }">
+                                        ${p.atChata ? 'Na svah' : '🏠'}
+                                      </button>
+                                      <button type="button" onclick="openTeamPicker('${p.id}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 transition">
+                                        Přesunout
+                                      </button>
+                                    </div>
+                                  ` : ''}
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. SEKCE: PŮJČOVNA (PILULKOVÉ FILTRY + MODERNÍ VÝBĚR STAVU)
+    // -----------------------------------------------------------------------
+    function renderPujcovna(container) {
+      const all = getRentals();
+      const statusMeta = {
+        pujceno: { label: 'Půjčeno',       dot: 'bg-sky-500',     cls: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800' },
+        seridit: { label: 'Nutno seřídit', dot: 'bg-amber-500',   cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800' },
+        vraceno: { label: 'Vráceno',       dot: 'bg-emerald-500', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800' },
+      };
+
+      const filterDefs = [
+        { key: 'all',     label: 'Vše',           count: all.length },
+        { key: 'pujceno', label: 'Půjčeno',       count: all.filter(r => (r.status || 'pujceno') === 'pujceno').length },
+        { key: 'seridit', label: 'Nutno seřídit', count: all.filter(r => r.status === 'seridit').length },
+        { key: 'vraceno', label: 'Vráceno',       count: all.filter(r => r.status === 'vraceno').length },
+      ];
+
+      const filtered = all.filter(r => state.rentalFilter === 'all' || (r.status || 'pujceno') === state.rentalFilter);
+
+      container.innerHTML = `
+        <div class="space-y-4 animate-fade-in">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Družstva na svahu</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                Na svahu dnes: <strong>${skiers.length - atChataCount}</strong> • Na chatě / marod: <strong>${atChataCount}</strong>
-              </p>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Půjčovna</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Evidence půjčeného vybavení, velikostí a vracení</p>
             </div>
             ${isAdultUser() ? `
-              <button onclick="openTeamModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Družstvo
+              <button type="button" onclick="openRentalModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat výpůjčku
               </button>
             ` : ''}
           </div>
 
-          ${unassigned.length > 0 ? `
-            <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 space-y-2.5">
-              <div class="text-xs font-extrabold uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                <i data-lucide="users" class="w-4 h-4"></i> Nezařazení do družstev (${unassigned.length})
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                ${unassigned.map(p => `
-                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-amber-200/70 dark:border-slate-700 shadow-sm">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xs sm:text-sm font-bold truncate text-slate-900 dark:text-white">${esc(p.name)}</span>
-                        ${isAdultPerson(p.role) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
-                        ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
-                      </div>
-                      <div class="flex items-center gap-1 flex-wrap mt-1">
-                        ${renderGearBadgesHtml(p)}
-                      </div>
-                    </div>
-                    ${(isAdultUser() && teams.length > 0) ? `
-                      <button type="button" onclick="openTeamPicker('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-alpine-50 hover:bg-alpine-100 dark:bg-alpine-950/60 dark:hover:bg-alpine-900/60 border border-alpine-200 dark:border-alpine-800 text-alpine-700 dark:text-alpine-300 text-[11px] font-extrabold shrink-0 transition">
-                        Přiřadit
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                      </button>
-                    ` : ''}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${teams.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Zatím nejsou vytvořená žádná družstva.</div>` : teams.map(t => {
-              const tc = TEAM_COLORS[t.color] || TEAM_COLORS.blue;
-              const members = people.filter(p => p.teamId === t.id).sort(sortAdultsFirst);
-              const activeMembers = members.filter(p => !p.atChata);
-              const checkedCount = activeMembers.filter(p => p.teamCheckedIn).length;
-
+          <div class="flex flex-wrap gap-1.5">
+            ${filterDefs.map(f => {
+              const active = state.rentalFilter === f.key;
               return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 ${tc.border} shadow-sm overflow-hidden flex flex-col">
-                  <div class="p-4 ${tc.bg} border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+                <button type="button" onclick="setRentalFilter('${f.key}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                  active
+                    ? 'bg-alpine-600 border-alpine-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-alpine-400'
+                }">
+                  <span>${f.label}</span>
+                  <span class="px-1.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">${f.count}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              ${all.length === 0 ? 'Zatím nejsou evidované žádné výpůjčky.' : 'Žádná výpůjčka neodpovídá vybranému filtru.'}
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${filtered.map(r => {
+                const stKey = r.status || 'pujceno';
+                const sm = statusMeta[stKey] || statusMeta.pujceno;
+                const itemLabels = (r.items || []).map(k => RENTAL_ITEMS.find(x => x.key === k)?.label || k);
+
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 ${stKey === 'vraceno' ? 'opacity-70' : ''}">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${esc(t.name)}</h3>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${tc.badge}">${activeMembers.length} na svahu</span>
-                          ${activeMembers.length > 0 ? `
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200">✓ ${checkedCount}/${activeMembers.length}</span>
-                          ` : ''}
-                        </div>
-                        <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Dospělák: <strong>${esc(t.leader || 'Nepřiřazen')}</strong></div>
+                        <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${esc(r.personName || 'Osoba')}</h3>
+                        <button type="button" onclick="openRentalStatusPicker('${r.id}')" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-extrabold transition hover:opacity-90 ${sm.cls}">
+                          <span class="w-2 h-2 rounded-full ${sm.dot}"></span>
+                          <span>${sm.label}</span>
+                          <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
+                        </button>
                       </div>
+
                       ${isAdultUser() ? `
-                        <div class="flex items-center gap-1 shrink-0">
-                          <button onclick="resetTeamCheckIn('${t.id}')" title="Reset počítání hlav" class="p-1.5 rounded-lg text-slate-500 hover:bg-white/70 dark:hover:bg-slate-800"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
-                          <button onclick="openTeamModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white/70 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                          <button onclick="deleteTeam('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                          <button type="button" onclick="openRentalModal('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Upravit">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                          </button>
+                          <button type="button" onclick="deleteRental('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500" title="Smazat">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
                         </div>
                       ` : ''}
                     </div>
 
-                    ${isAdultUser() ? `
-                      <input type="text" value="${esc(t.status || '')}" onchange="updateTeamStatus('${t.id}', this.value)" placeholder="Živá poznámka (např. Jsme u bufetu na č. 1)..." class="w-full text-xs font-medium bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-alpine-500" />
-                    ` : (t.status ? `<div class="text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-slate-900/60 rounded-xl px-3 py-2">${esc(t.status)}</div>` : '')}
-                  </div>
+                    ${itemLabels.length > 0 ? `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${itemLabels.map(lbl => `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">${esc(lbl)}</span>`).join('')}
+                      </div>
+                    ` : ''}
 
-                  <div class="p-3 space-y-1.5 flex-1">
-                    ${members.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Zatím nikdo v družstvu</p>` : members.map(p => {
-                      const g = getCurrentGear(p);
-                      const sk = g === 'snb' ? (p.skillSnb || p.skill) : (p.skillLyze || p.skill);
-                      const adult = isAdultPerson(p.role);
-                      return `
-                        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition ${p.atChata ? 'opacity-55 bg-slate-100 dark:bg-slate-800/30 border-dashed border-slate-300 dark:border-slate-700' : p.teamCheckedIn ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70' : adult ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500' : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}">
-                          <div class="flex items-center gap-2 min-w-0 flex-1">
-                            ${!p.atChata ? `
-                              <input type="checkbox" ${p.teamCheckedIn ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleTeamCheckIn('${p.id}', this.checked)" class="w-4 h-4 rounded text-emerald-600 shrink-0" />
-                            ` : `<span class="text-xs shrink-0" title="Dnes na chatě">🏠</span>`}
-                            <div class="min-w-0">
-                              <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-xs sm:text-sm font-bold truncate ${p.atChata ? 'line-through text-slate-500' : ''}">${esc(p.name)}</span>
-                                ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 shrink-0">Dosp.</span>` : ''}
-                                ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold shrink-0">!</button>` : ''}
-                              </div>
-                              <div class="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                ${p.gear === 'oboje' ? `
-                                  ${isAdultUser() ? `
-                                    <button type="button" onclick="setActiveGear('${p.id}', '${g === 'snb' ? 'lyze' : 'snb'}')" class="px-1.5 py-0.5 rounded-md bg-violet-100 hover:bg-violet-200 dark:bg-violet-900/60 dark:hover:bg-violet-800/70 text-violet-800 dark:text-violet-200 font-bold transition" title="Má oboje – přepnout dnešní vybavení">
-                                      ${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'} ⇄
-                                    </button>
-                                  ` : `<span class="px-1.5 py-0.5 rounded-md bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-bold">${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'}</span>`}
-                                  <span class="px-1 py-0.25 rounded text-[9px] font-extrabold uppercase bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">Oboje</span>
-                                ` : `<span class="font-semibold ${g === 'snb' ? 'text-indigo-700 dark:text-indigo-300' : 'text-sky-700 dark:text-sky-300'}">${g === 'snb' ? '🏂 SNB' : '🎿 Lyže'}</span>`}
-                                <span>• ${SKILL_LABELS[sk] || ''}</span>
-                                ${p.atChata ? `<span class="text-amber-600 dark:text-amber-400 font-bold">• Na chatě</span>` : ''}
-                              </div>
-                            </div>
-                          </div>
+                    ${(r.bootSize || r.weight || r.height) ? `
+                      <div class="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        ${r.bootSize ? `<span class="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">Boty: <strong>${esc(r.bootSize)}</strong></span>` : ''}
+                        ${r.weight ? `<span class="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">Váha: <strong>${esc(r.weight)}</strong></span>` : ''}
+                        ${r.height ? `<span class="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">Výška: <strong>${esc(r.height)}</strong></span>` : ''}
+                      </div>
+                    ` : ''}
 
-                          ${isAdultUser() ? `
-                            <div class="flex items-center gap-1 shrink-0">
-                              <button type="button" onclick="toggleAtChata('${p.id}', ${!p.atChata})" title="${p.atChata ? 'Vrátit na svah' : 'Dnes na chatě / marod'}" class="p-1.5 rounded-xl text-xs border transition ${p.atChata ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-600'}">
-                                🏠
-                              </button>
-                              <button type="button" onclick="openTeamPicker('${p.id}')" title="Přesunout do jiného družstva" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-alpine-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-alpine-300 dark:hover:border-alpine-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition">
-                                <i data-lucide="arrow-left-right" class="w-3 h-3 text-alpine-600 dark:text-alpine-400"></i>
-                                <span class="hidden sm:inline">Přesunout</span>
-                              </button>
-                            </div>
-                          ` : ''}
-                        </div>
-                      `;
-                    }).join('')}
+                    ${r.note ? `<p class="text-xs text-slate-500 dark:text-slate-400">${esc(r.note)}</p>` : ''}
                   </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         </div>
       `;
     }
 
     // -----------------------------------------------------------------------
-    // 5. SEKCE: PŮJČOVNA
+    // 6. SEKCE: HARMONOGRAM (ČASOVÁ OSA, KATEGORIE, ŽIVÉ "TEĎ", CELÝ TÝDEN)
     // -----------------------------------------------------------------------
-    function renderPujcovna(container) {
-      if (!isAdultUser()) {
-        container.innerHTML = `<div class="p-8 text-center text-slate-500 text-sm">Půjčovna je dostupná jen pro dospěláky a admina.</div>`;
-        return;
+    function normalizeCzech(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function parseTimeToMinutes(timeStr) {
+      if (!timeStr) return null;
+      const m = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return hh * 60 + mm;
+    }
+
+    function formatBlockDuration(startTime, endTime) {
+      const s = parseTimeToMinutes(startTime);
+      const e = parseTimeToMinutes(endTime);
+      if (s === null || e === null || e === s) return '';
+      let diff = e - s;
+      if (diff < 0) diff += 24 * 60; // Přes půlnoc (např. večerka 22:00 – 07:00)
+      if (diff <= 0 || diff > 16 * 60) return '';
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      if (h > 0 && m > 0) return `${h} h ${m} min`;
+      if (h > 0) return `${h} h`;
+      return `${m} min`;
+    }
+
+    function czBlocksLabel(n) {
+      if (n === 1) return '1 blok';
+      if (n >= 2 && n <= 4) return `${n} bloky`;
+      return `${n} bloků`;
+    }
+
+    // Automatické rozpoznání kategorie podle názvu (pro starší bloky i při psaní)
+    function inferScheduleCategory(titleOrBlock) {
+      if (typeof titleOrBlock === 'object' && titleOrBlock !== null) {
+        if (titleOrBlock.category && SCHEDULE_CATEGORIES[titleOrBlock.category]) {
+          return titleOrBlock.category;
+        }
+        titleOrBlock = titleOrBlock.title || '';
+      }
+      const t = normalizeCzech(titleOrBlock);
+      if (!t) return 'ostatni';
+      if (/(vecerk|spani|budic|hygien|sprch|odpocin|poledni klid|nocni klid|klid na chate|volno|pauz)/.test(t)) return 'klid';
+      if (/(snidan|obed|vecere|svacin|jidl|bufet|caj|kaka|restaurac|polevk|kuchyn|pizz|gril)/.test(t)) return 'jidlo';
+      if (/(etap|soutez|kviz|taborak|program|sifrov|karneval|disko|film|projekc|vyhlasen|ceremoni|seznamov|stezk|bojovk|kronik|stmel|\bhra\b|\bhry\b)/.test(t)) return 'hra';
+      if (/(skibus|autobus|odjezd|prijezd|doprav|cesta|balen|naklad|vyklad|sraz|parkovist|\bbus\b|vlak)/.test(t)) return 'doprava';
+      if (/(lyz|snb|snow|svah|sjezd|lanovk|kotv|vlek|skipas|pujcovn|vybaven|zavod|slalom|instruktor|rozcvick|bubakov|herlikov|zaly)/.test(t)) return 'svah';
+      return 'ostatni';
+    }
+
+    // Ověří, zda název dne odpovídá dnešnímu datu (nebo dni v týdnu, pokud neobsahuje datum)
+    function isDayMatchingToday(dayName) {
+      if (!dayName) return false;
+      const now = new Date();
+      const dateMatch = String(dayName).match(/(\d{1,2})\.\s*(\d{1,2})\./);
+      if (dateMatch) {
+        const d = Number(dateMatch[1]);
+        const mo = Number(dateMatch[2]);
+        return d === now.getDate() && mo === (now.getMonth() + 1);
+      }
+      const norm = normalizeCzech(dayName);
+      const weekdayStems = ['nedel', 'pondel', 'uter', 'stred', 'ctvrt', 'patek', 'sobot'];
+      return norm.includes(weekdayStems[now.getDay()]);
+    }
+
+    // Vypočítá pro den, který blok běží "Právě teď" a který je nejbližší "Další"
+    function getScheduleLiveStatusMap(blocks, dayName) {
+      const map = new Map();
+      if (!isDayMatchingToday(dayName) || blocks.length === 0) return map;
+
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      blocks.forEach((b, idx) => {
+        if (b.done) return;
+        const s = parseTimeToMinutes(b.startTime);
+        if (s === null) return;
+        const e = parseTimeToMinutes(b.endTime);
+
+        let ongoing = false;
+        if (e !== null && e !== s) {
+          ongoing = e > s ? (nowMin >= s && nowMin < e) : (nowMin >= s || nowMin < e);
+        } else {
+          const nextBlockStart = idx + 1 < blocks.length ? parseTimeToMinutes(blocks[idx + 1].startTime) : null;
+          const fallbackEnd = (nextBlockStart !== null && nextBlockStart > s)
+            ? Math.min(nextBlockStart, s + 180)
+            : s + 60;
+          ongoing = nowMin >= s && nowMin < fallbackEnd;
+        }
+        if (ongoing) map.set(b.id, 'now');
+      });
+
+      const nextBlock = blocks.find(b => {
+        if (b.done || map.get(b.id) === 'now') return false;
+        const s = parseTimeToMinutes(b.startTime);
+        return s !== null && s > nowMin;
+      });
+      if (nextBlock) map.set(nextBlock.id, 'next');
+
+      return map;
+    }
+
+    function suggestNextDayName(sourceDay) {
+      const days = getScheduleDays();
+      const weekdays = [
+        { re: /pondělí/i, next: 'Úterý' },
+        { re: /úterý/i, next: 'Středa' },
+        { re: /středa/i, next: 'Čtvrtek' },
+        { re: /čtvrtek/i, next: 'Pátek' },
+        { re: /pátek/i, next: 'Sobota' },
+        { re: /sobota/i, next: 'Neděle' },
+        { re: /neděle/i, next: 'Pondělí' },
+      ];
+      let suggested = '';
+      for (const w of weekdays) {
+        if (w.re.test(sourceDay)) {
+          suggested = sourceDay.replace(w.re, w.next);
+          break;
+        }
+      }
+      if (!suggested) {
+        const denMatch = sourceDay.match(/Den\s+(\d+)/i);
+        if (denMatch) {
+          suggested = sourceDay.replace(denMatch[0], `Den ${Number(denMatch[1]) + 1}`);
+        } else {
+          suggested = `${sourceDay} (kopie)`;
+        }
+      }
+      if (days.some(d => d.toLowerCase() === suggested.toLowerCase())) {
+        return `${sourceDay} (kopie)`;
+      }
+      return suggested;
+    }
+
+    function getLeaderSuggestions() {
+      const names = new Set(['Všichni']);
+      getTripAccounts().forEach(a => { if (a.name) names.add(a.name); });
+      getPeople().filter(p => isAdultPerson(p.role)).forEach(p => { if (p.name) names.add(p.name); });
+      return Array.from(names);
+    }
+
+    function renderScheduleTimeline(blocks, dayName) {
+      if (blocks.length === 0) {
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-7 text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5">
+            <div class="text-sm font-bold text-slate-600 dark:text-slate-300">Pro tento den zatím nejsou žádné bloky.</div>
+            ${isAdultUser() ? `
+              <button type="button" data-day="${esc(dayName)}" onclick="openScheduleModal(null, this.dataset.day)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat první blok
+              </button>
+            ` : ''}
+          </div>
+        `;
       }
 
-      const all = getRentals();
-      const filtered = state.rentalFilter === 'all' ? all : all.filter(r => r.status === state.rentalFilter);
-      const statusMeta = {
-        pujceno: { label: 'Půjčeno',       cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200' },
-        seridit: { label: 'Nutno seřídit', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' },
-        vraceno: { label: 'Vráceno',       cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' },
-      };
+      const liveMap = getScheduleLiveStatusMap(blocks, dayName);
+      const canEdit = isAdultUser();
 
-      container.innerHTML = `
-        <div class="space-y-5 animate-fade-in">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Půjčovna</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Přehled půjčeného vybavení (${all.length} záznamů)</p>
-            </div>
-            <button onclick="openRentalModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat výpůjčku
-            </button>
-          </div>
+      return `
+        <div class="pt-1">
+          ${blocks.map((b, idx) => {
+            const catKey = inferScheduleCategory(b);
+            const cat = SCHEDULE_CATEGORIES[catKey] || SCHEDULE_CATEGORIES.ostatni;
+            const liveStatus = liveMap.get(b.id) || null;
+            const isNow = liveStatus === 'now';
+            const isNext = liveStatus === 'next';
+            const duration = formatBlockDuration(b.startTime, b.endTime);
+            const isFirst = idx === 0;
+            const isLast = idx === blocks.length - 1;
+            const prevDone = idx > 0 && !!blocks[idx - 1].done;
 
-          <div class="flex flex-wrap gap-2">
-            ${[['all', 'Vše'], ['pujceno', 'Půjčeno'], ['seridit', 'Nutno seřídit'], ['vraceno', 'Vráceno']].map(([k, lbl]) => `
-              <button onclick="setRentalFilter('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                state.rentalFilter === k
-                  ? 'bg-alpine-600 border-alpine-600 text-white'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-              }">${lbl}</button>
-            `).join('')}
-          </div>
+            const topLineClass = isFirst
+              ? 'bg-transparent'
+              : (prevDone ? 'bg-emerald-400/80 dark:bg-emerald-600/80' : 'bg-slate-200 dark:bg-slate-800');
+            const bottomLineClass = isLast
+              ? 'bg-transparent'
+              : (b.done ? 'bg-emerald-400/80 dark:bg-emerald-600/80' : 'bg-slate-200 dark:bg-slate-800');
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            ${filtered.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Žádné výpůjčky k zobrazení.</div>` : filtered.map(r => {
-              const sm = statusMeta[r.status] || statusMeta.pujceno;
-              const itemsLabels = (r.items || []).map(k => RENTAL_ITEMS.find(x => x.key === k)?.label || k);
-              return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${esc(r.personName || 'Neznámý')}</h3>
-                      <div class="flex flex-wrap gap-1.5 mt-1">
-                        ${itemsLabels.map(lbl => `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">${esc(lbl)}</span>`).join('')}
+            const nodeClasses = b.done
+              ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
+              : isNow
+                ? `bg-white dark:bg-slate-900 ${cat.nodeBorder} ring-4 ${cat.ring} shadow-sm`
+                : `bg-white dark:bg-slate-900 ${cat.nodeBorder} hover:scale-105`;
+
+            const cardBorderClasses = isNow
+              ? `border-alpine-500 dark:border-alpine-400 ring-2 ring-alpine-500/20 dark:ring-alpine-400/20 shadow-md`
+              : `border-slate-200 dark:border-slate-800 shadow-xs`;
+
+            return `
+              <div class="flex items-stretch gap-2 sm:gap-3">
+                <!-- Levý sloupec: Čas od / do -->
+                <div class="w-11 sm:w-14 shrink-0 text-right pt-2.5 select-none">
+                  <div class="text-[13px] sm:text-sm font-extrabold tabular-nums leading-tight ${
+                    b.done ? 'text-slate-400 line-through' : isNow ? 'text-alpine-600 dark:text-alpine-400' : 'text-slate-900 dark:text-white'
+                  }">${esc(b.startTime || '--:--')}</div>
+                  ${b.endTime ? `<div class="text-[10px] sm:text-[11px] font-semibold tabular-nums text-slate-400 mt-0.5 leading-tight">${esc(b.endTime)}</div>` : ''}
+                </div>
+
+                <!-- Střední sloupec: Svislá osa + kulatý přepínač hotovo / ikonka kategorie -->
+                <div class="w-9 sm:w-10 shrink-0 flex flex-col items-center">
+                  <div class="w-0.5 h-2.5 ${topLineClass}"></div>
+                  <button
+                    type="button"
+                    ${canEdit ? `onclick="toggleScheduleDone('${b.id}', ${!b.done})"` : 'disabled'}
+                    title="${canEdit ? (b.done ? 'Označit jako nesplněné' : 'Označit jako hotové') : cat.label}"
+                    class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shrink-0 transition ${nodeClasses} ${canEdit ? 'cursor-pointer' : 'cursor-default'}"
+                  >
+                    ${b.done
+                      ? `<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>`
+                      : `<span class="text-sm sm:text-base leading-none">${cat.emoji}</span>`
+                    }
+                    ${isNow ? `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950 animate-pulse"></span>` : ''}
+                  </button>
+                  <div class="w-0.5 flex-1 min-h-[16px] ${bottomLineClass}"></div>
+                </div>
+
+                <!-- Pravý sloupec: Karta aktivity -->
+                <div class="flex-1 min-w-0 ${isLast ? 'pb-1' : 'pb-3.5'}">
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-l-4 ${cat.borderL} ${cardBorderClasses} transition ${b.done ? 'opacity-60' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                        ${isNow ? `
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-rose-600 text-white shadow-xs">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            Právě teď
+                          </span>
+                        ` : isNext ? `
+                          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-alpine-100 text-alpine-800 dark:bg-alpine-900/60 dark:text-alpine-200">
+                            Další
+                          </span>
+                        ` : ''}
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border ${cat.soft}">${cat.label}</span>
+                        ${duration ? `
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+                            <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
+                            ${esc(duration)}
+                          </span>
+                        ` : ''}
                       </div>
+
+                      ${canEdit ? `
+                        <div class="flex items-center gap-0.5 shrink-0 -mt-0.5 -mr-1">
+                          <button type="button" onclick="openScheduleModal('${b.id}')" title="Upravit blok" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" onclick="deleteScheduleBlock('${b.id}')" title="Smazat blok" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      ` : ''}
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button onclick="openRentalModal('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button onclick="deleteRental('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    ${r.bootSize ? `<span>Boty: <strong>${esc(r.bootSize)}</strong></span>` : ''}
-                    ${r.weight ? `<span>Váha: <strong>${esc(r.weight)}</strong></span>` : ''}
-                    ${r.height ? `<span>Výška: <strong>${esc(r.height)}</strong></span>` : ''}
-                  </div>
-                  ${r.note ? `<div class="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3 py-2">${esc(r.note)}</div>` : ''}
-                  <div class="flex items-center justify-between gap-2 pt-1">
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${sm.cls}">${sm.label}</span>
-                    <select onchange="updateRentalStatus('${r.id}', this.value)" class="text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-xl px-2.5 py-1.5">
-                      <option value="pujceno" ${r.status === 'pujceno' ? 'selected' : ''}>Půjčeno</option>
-                      <option value="seridit" ${r.status === 'seridit' ? 'selected' : ''}>Nutno seřídit</option>
-                      <option value="vraceno" ${r.status === 'vraceno' ? 'selected' : ''}>Vráceno</option>
-                    </select>
+
+                    <h4 class="font-extrabold text-sm sm:text-base mt-1.5 leading-snug ${b.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">
+                      ${esc(b.title)}
+                    </h4>
+
+                    ${b.note ? `
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${esc(b.note)}</p>
+                    ` : ''}
+
+                    ${b.leader ? `
+                      <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold">
+                          <i data-lucide="user" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                          ${esc(b.leader)}
+                        </span>
+                      </div>
+                    ` : ''}
                   </div>
                 </div>
-              `;
-            }).join('')}
-          </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
 
-    // -----------------------------------------------------------------------
-    // 6. SEKCE: HARMONOGRAM
-    // -----------------------------------------------------------------------
     function renderHarmonogram(container) {
       const days = getScheduleDays();
+      const allBlocks = getSchedule();
       if (!state.selectedDayName || !days.includes(state.selectedDayName)) {
         state.selectedDayName = days[0] || null;
       }
       const blocks = state.selectedDayName
-        ? getSchedule().filter(b => b.dayName === state.selectedDayName)
+        ? allBlocks.filter(b => b.dayName === state.selectedDayName)
         : [];
+      const doneCount = blocks.filter(b => b.done).length;
+      const pct = blocks.length > 0 ? Math.round((doneCount / blocks.length) * 100) : 0;
+      const isWeekView = state.scheduleView === 'week';
 
       container.innerHTML = `
-        <div class="space-y-5 animate-fade-in">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-4 animate-fade-in">
+          <!-- Hlavička + přepínač Jeden den / Celý týden -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Harmonogram</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Denní časové bloky pro celou akci</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Přehledná časová osa pro každý den akce</p>
             </div>
-            ${isAdultUser() ? `
-              <div class="flex items-center gap-2">
-                <button onclick="openDayModal()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">+ Den</button>
-                ${state.selectedDayName ? `
-                  <button onclick="openScheduleModal()" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat blok
+            <div class="flex items-center gap-2 flex-wrap">
+              ${days.length > 0 ? `
+                <div class="inline-flex rounded-xl p-1 bg-slate-200/70 dark:bg-slate-800 gap-0.5">
+                  <button type="button" onclick="setScheduleView('day')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${!isWeekView ? 'bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}">Jeden den</button>
+                  <button type="button" onclick="setScheduleView('week')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isWeekView ? 'bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}">Celý týden (${days.length})</button>
+                </div>
+              ` : ''}
+              ${isAdultUser() ? `
+                <button type="button" onclick="openDayModal()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1 shadow-xs transition">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-alpine-600 dark:text-alpine-400"></i> + Den
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${days.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-alpine-50 dark:bg-alpine-950/60 text-alpine-600 dark:text-alpine-400 flex items-center justify-center">
+                <i data-lucide="calendar-days" class="w-6 h-6"></i>
+              </div>
+              <div class="font-extrabold text-sm text-slate-800 dark:text-slate-200">Zatím není přidaný žádný den</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Vytvoř první den a naskládej do něj časovou osu programu.</p>
+              ${isAdultUser() ? `
+                <button type="button" onclick="openDayModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold shadow-xs transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat první den
+                </button>
+              ` : ''}
+            </div>
+          ` : isWeekView ? `
+            <!-- POHLED: CELÝ TÝDEN -->
+            <div class="space-y-6">
+              ${days.map(d => {
+                const dayBlocks = allBlocks.filter(b => b.dayName === d);
+                const dDone = dayBlocks.filter(b => b.done).length;
+                const dPct = dayBlocks.length > 0 ? Math.round((dDone / dayBlocks.length) * 100) : 0;
+                const isToday = isDayMatchingToday(d);
+
+                return `
+                  <section class="space-y-2.5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" data-day="${esc(d)}" onclick="selectDay(this.dataset.day)" class="flex items-center gap-2 text-left group min-w-0">
+                          <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-alpine-600 dark:group-hover:text-alpine-400 truncate transition">${esc(d)}</h3>
+                          ${isToday ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 shrink-0">Dnes</span>` : ''}
+                          <span class="text-[11px] font-bold text-slate-400 shrink-0">${dDone}/${dayBlocks.length}</span>
+                        </button>
+                        ${isAdultUser() ? `
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-day="${esc(d)}" onclick="openDuplicateDayModal(this.dataset.day)" title="Duplikovat den" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-day="${esc(d)}" onclick="confirmDeleteDay(this.dataset.day)" title="Smazat den" class="p-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 transition">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-day="${esc(d)}" onclick="openScheduleModal(null, this.dataset.day)" class="px-2.5 py-1.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1 transition">
+                              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Blok
+                            </button>
+                          </div>
+                        ` : ''}
+                      </div>
+                      ${dayBlocks.length > 0 ? `
+                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div class="${dPct === 100 ? 'bg-emerald-500' : 'bg-alpine-500'} h-full rounded-full transition-all duration-300" style="width: ${dPct}%"></div>
+                        </div>
+                      ` : ''}
+                    </div>
+                    ${renderScheduleTimeline(dayBlocks, d)}
+                  </section>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <!-- POHLED: JEDEN DEN -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${days.map(d => {
+                const active = state.selectedDayName === d;
+                const isToday = isDayMatchingToday(d);
+                return `
+                  <button
+                    type="button"
+                    data-day="${esc(d)}"
+                    onclick="selectDay(this.dataset.day)"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold shrink-0 transition ${
+                      active
+                        ? 'bg-alpine-600 border-alpine-600 text-white shadow-xs'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-alpine-400'
+                    }"
+                  >
+                    ${isToday ? `<span class="w-2 h-2 rounded-full ${active ? 'bg-emerald-300' : 'bg-emerald-500'} shrink-0" title="Dnes"></span>` : ''}
+                    <span>${esc(d)}</span>
                   </button>
-                ` : ''}
-              </div>
-            ` : ''}
-          </div>
+                `;
+              }).join('')}
+            </div>
 
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-            ${days.length === 0 ? `<p class="text-xs text-slate-500">Zatím není přidaný žádný den.</p>` : days.map(d => `
-              <div class="inline-flex items-center rounded-xl border shrink-0 overflow-hidden ${
-                state.selectedDayName === d
-                  ? 'bg-alpine-600 border-alpine-600 text-white'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-              }">
-                <button data-day="${esc(d)}" onclick="selectDay(this.dataset.day)" class="px-3.5 py-2 text-xs font-bold">${esc(d)}</button>
-                ${(isAdultUser() && state.selectedDayName === d) ? `
-                  <button data-day="${esc(d)}" onclick="deleteDay(this.dataset.day)" class="pr-2.5 pl-1 py-2 text-white/80 hover:text-white" title="Smazat den"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                ` : ''}
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="space-y-2.5">
-            ${!state.selectedDayName ? '' : blocks.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Pro tento den zatím nejsou žádné bloky.</div>` : blocks.map(b => `
-              <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start justify-between gap-3 ${b.done ? 'opacity-65' : ''}">
-                <div class="flex items-start gap-3 min-w-0 flex-1">
-                  <input type="checkbox" ${b.done ? 'checked' : ''} ${!isAdultUser() ? 'disabled' : ''} onchange="toggleScheduleDone('${b.id}', this.checked)" class="w-4 h-4 mt-1 rounded text-emerald-600 shrink-0" />
+            <!-- Karta průběhu vybraného dne + bezpečné akce (Duplikovat / Smazat / + Blok) -->
+            ${state.selectedDayName ? `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <span class="px-2 py-0.5 rounded-lg bg-alpine-50 dark:bg-alpine-950/60 text-alpine-700 dark:text-alpine-300 text-xs font-extrabold">${esc(b.startTime)}${b.endTime ? ` – ${esc(b.endTime)}` : ''}</span>
-                      <span class="font-extrabold text-sm sm:text-base ${b.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">${esc(b.title)}</span>
+                      <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${esc(state.selectedDayName)}</h3>
+                      ${isDayMatchingToday(state.selectedDayName) ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Dnes</span>` : ''}
                     </div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-3">
-                      ${b.leader ? `<span>Zodpovídá: <strong>${esc(b.leader)}</strong></span>` : ''}
-                      ${b.note ? `<span>${esc(b.note)}</span>` : ''}
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                      ${blocks.length === 0 ? 'Žádné naplánované bloky' : `${doneCount} / ${blocks.length} hotovo (${pct} %)`}
                     </div>
                   </div>
+                  ${isAdultUser() ? `
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-day="${esc(state.selectedDayName)}" onclick="openDuplicateDayModal(this.dataset.day)" title="Duplikovat tento den" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Duplikovat</span>
+                      </button>
+                      <button type="button" data-day="${esc(state.selectedDayName)}" onclick="confirmDeleteDay(this.dataset.day)" title="Smazat vybraný den" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/70 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                      <button type="button" data-day="${esc(state.selectedDayName)}" onclick="openScheduleModal(null, this.dataset.day)" class="px-3.5 py-2 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Přidat blok
+                      </button>
+                    </div>
+                  ` : ''}
                 </div>
-                ${isAdultUser() ? `
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button onclick="openScheduleModal('${b.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                    <button onclick="deleteScheduleBlock('${b.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+
+                ${blocks.length > 0 ? `
+                  <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="${pct === 100 ? 'bg-emerald-500' : 'bg-alpine-600'} h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
                   </div>
                 ` : ''}
               </div>
-            `).join('')}
-          </div>
+
+              ${renderScheduleTimeline(blocks, state.selectedDayName)}
+            ` : ''}
+          `}
         </div>
       `;
     }
@@ -3370,13 +4182,28 @@
       });
 
       const adultCount = all.filter(p => isAdultPerson(p.role)).length;
+      const kidsCount = all.length - adultCount;
+
+      const roleFilterDefs = [
+        { key: 'all',      label: 'Všichni',   count: all.length },
+        { key: 'dite',     label: 'Děti',      count: kidsCount },
+        { key: 'dospelak', label: 'Dospěláci', count: adultCount },
+      ];
+
+      const gearFilterDefs = [
+        { key: 'all',     label: 'Vše',          count: all.length },
+        { key: 'lyze',    label: '🎿 Lyže',      count: all.filter(p => p.gear === 'lyze').length },
+        { key: 'snb',     label: '🏂 SNB',       count: all.filter(p => p.gear === 'snb').length },
+        { key: 'oboje',   label: 'Oboje',        count: all.filter(p => p.gear === 'oboje').length },
+        { key: 'nelyzar', label: 'Nejde na svah', count: all.filter(p => p.gear === 'nelyzar').length },
+      ];
 
       container.innerHTML = `
-        <div class="space-y-5 animate-fade-in">
+        <div class="space-y-4 animate-fade-in">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Lidé</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Celkem: <strong>${all.length}</strong> (${adultCount} dospěláků, ${all.length - adultCount} dětí)</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Celkem: <strong>${all.length}</strong> (${adultCount} dospěláků, ${kidsCount} dětí)</p>
             </div>
             ${isAdultUser() ? `
               <div class="flex items-center gap-2">
@@ -3390,40 +4217,63 @@
             ` : ''}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="people-search-input" type="search" value="${esc(state.peopleSearch)}" oninput="setPeopleSearch(this.value)" placeholder="Hledat jméno..." class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3.5 py-2.5 text-sm font-medium" />
-            <select onchange="setPeopleRoleFilter(this.value)" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 text-sm font-semibold">
-              <option value="all" ${state.peopleRoleFilter === 'all' ? 'selected' : ''}>Všechny role</option>
-              <option value="dite" ${state.peopleRoleFilter === 'dite' ? 'selected' : ''}>Jen děti</option>
-              <option value="dospelak" ${state.peopleRoleFilter === 'dospelak' ? 'selected' : ''}>Jen dospěláci</option>
-            </select>
-            <select onchange="setPeopleGearFilter(this.value)" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 text-sm font-semibold">
-              <option value="all" ${state.peopleGearFilter === 'all' ? 'selected' : ''}>Všechno vybavení</option>
-              <option value="lyze" ${state.peopleGearFilter === 'lyze' ? 'selected' : ''}>Lyže</option>
-              <option value="snb" ${state.peopleGearFilter === 'snb' ? 'selected' : ''}>SNB</option>
-              <option value="oboje" ${state.peopleGearFilter === 'oboje' ? 'selected' : ''}>Oboje (Lyže + SNB)</option>
-              <option value="nelyzar" ${state.peopleGearFilter === 'nelyzar' ? 'selected' : ''}>Nejde na svah</option>
-            </select>
+          <div class="space-y-2.5 bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="people-search-input" type="search" value="${esc(state.peopleSearch)}" oninput="setPeopleSearch(this.value)" placeholder="Hledat jméno..." class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-xl pl-10 pr-9 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-alpine-500" />
+              ${state.peopleSearch ? `
+                <button type="button" onclick="setPeopleSearch('')" title="Vymazat hledání" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${roleFilterDefs.map(f => {
+                const active = state.peopleRoleFilter === f.key;
+                return `
+                  <button type="button" onclick="setPeopleRoleFilter('${f.key}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition ${
+                    active
+                      ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                  }">
+                    <span>${f.label}</span>
+                    <span class="px-1.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'}">${f.count}</span>
+                  </button>
+                `;
+              }).join('')}
+              <span class="hidden sm:inline-block w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1"></span>
+              ${gearFilterDefs.map(f => {
+                const active = state.peopleGearFilter === f.key;
+                return `
+                  <button type="button" onclick="setPeopleGearFilter('${f.key}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition ${
+                    active
+                      ? 'bg-alpine-600 border-alpine-600 text-white shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-alpine-400'
+                  }">
+                    <span>${f.label}</span>
+                    <span class="px-1.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'}">${f.count}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             ${filtered.length === 0 ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800">Žádné osoby neodpovídají filtru.</div>` : filtered.map(p => {
               const adult = isAdultPerson(p.role);
-              let gearText = 'Nejde na svah';
-              if (p.gear === 'lyze') gearText = `🎿 Lyže • ${SKILL_LABELS[p.skillLyze || p.skill] || ''}`;
-              else if (p.gear === 'snb') gearText = `🏂 SNB • ${SKILL_LABELS[p.skillSnb || p.skill] || ''}`;
-              else if (p.gear === 'oboje') gearText = `🎿 ${SKILL_LABELS[p.skillLyze || 'umi'] || ''} / 🏂 ${SKILL_LABELS[p.skillSnb || 'neumi'] || ''}`;
-
               return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start justify-between gap-2">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-xs flex items-start justify-between gap-2 ${adult ? 'border-l-4 border-l-indigo-500' : ''}">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-extrabold text-sm text-slate-900 dark:text-white truncate">${esc(p.name)}</span>
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${adult ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${adult ? 'Dospělák' : 'Dítě'}</span>
                       ${(isAdultUser() && p.healthNote) ? `<button type="button" onclick="showHealthNote('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 text-[10px] font-extrabold" title="Zdravotní poznámka">!</button>` : ''}
                     </div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(gearText)}</div>
-                    ${p.atChata ? `<div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1">Dnes na chatě / marod</div>` : ''}
+                    <div class="flex items-center gap-1 flex-wrap mt-1.5">
+                      ${renderGearBadgesHtml(p)}
+                    </div>
+                    ${p.atChata ? `<div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1.5">🏠 Dnes na chatě / marod</div>` : ''}
                   </div>
                   ${isAdultUser() ? `
                     <div class="flex items-center gap-0.5 shrink-0">
@@ -3679,6 +4529,24 @@
       }
     };
 
+    window.toggleCheckIn = async function(personId, checked) {
+      await dbUpdate('people', personId, { checkedIn: checked });
+    };
+
+    window.toggleVehicleCollapse = function(id) {
+      if (state.collapsedVehicles.includes(id)) {
+        state.collapsedVehicles = state.collapsedVehicles.filter(x => x !== id);
+      } else {
+        state.collapsedVehicles = [...state.collapsedVehicles, id];
+      }
+      renderApp();
+    };
+
+    window.toggleAllVehiclesCollapse = function(collapse) {
+      state.collapsedVehicles = collapse ? getVehicles().map(v => v.id) : [];
+      renderApp();
+    };
+
     window.resetAllCheckIn = async function() {
       const boarded = getPeople().filter(p => p.checkedIn);
       if (boarded.length === 0) return showToast('Nikdo není označený');
@@ -3830,6 +4698,108 @@
       showToast(atChata ? 'Označeno: Dnes na chatě' : 'Vráceno na svah');
     };
 
+    window.setActiveGear = async function(personId, activeGear) {
+      const p = state.people.find(x => x.id === personId);
+      const skill = activeGear === 'snb' ? (p?.skillSnb || p?.skill || 'neumi') : (p?.skillLyze || p?.skill || 'umi');
+      await dbUpdate('people', personId, { activeGear, skill });
+      showToast(activeGear === 'snb' ? 'Přepnuto na 🏂 SNB' : 'Přepnuto na 🎿 Lyže');
+    };
+
+    window.setUnassignedTeamFilter = function(f) {
+      state.unassignedTeamFilter = f;
+      renderApp();
+    };
+
+    window.toggleTeamCollapse = function(id) {
+      if (state.collapsedTeams.includes(id)) {
+        state.collapsedTeams = state.collapsedTeams.filter(x => x !== id);
+      } else {
+        state.collapsedTeams = [...state.collapsedTeams, id];
+      }
+      renderApp();
+    };
+
+    window.toggleAllTeamsCollapse = function(collapse) {
+      state.collapsedTeams = collapse ? getTeams().map(t => t.id) : [];
+      renderApp();
+    };
+
+    window.openAtChataModal = function() {
+      const list = getPeople()
+        .filter(p => p.gear !== 'nelyzar' && p.atChata)
+        .sort(sortAdultsFirst);
+      const teams = getTeams();
+
+      openModal(`Dnes na chatě / marod (${list.length})`, `
+        <div class="space-y-3">
+          ${list.length === 0 ? `
+            <div class="py-8 text-center space-y-1.5">
+              <div class="text-3xl">🎉</div>
+              <div class="font-extrabold text-sm text-slate-800 dark:text-slate-100">Všichni jsou dnes na svahu!</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">Nikdo nemá zapnutý režim „Na chatě / marod“.</div>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${list.map(p => {
+                const team = teams.find(t => t.id === p.teamId);
+                const tc = team ? (TEAM_COLORS[team.color] || TEAM_COLORS.blue) : null;
+                const adult = isAdultPerson(p.role);
+                return `
+                  <div class="flex items-start justify-between gap-2.5 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-extrabold text-sm text-slate-900 dark:text-white">${esc(p.name)}</span>
+                        ${adult ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">Dosp.</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-600 dark:text-slate-300">
+                        ${team ? `<span class="w-2.5 h-2.5 rounded-full ${tc.dot} shrink-0"></span><span class="font-semibold">${esc(team.name)}</span>` : `<span class="text-slate-400">Nezařazen(a) do družstva</span>`}
+                      </div>
+                      ${(isAdultUser() && p.healthNote) ? `
+                        <div class="mt-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 text-[11px] font-semibold">
+                          ! ${esc(p.healthNote)}
+                        </div>
+                      ` : ''}
+                    </div>
+                    ${isAdultUser() ? `
+                      <button type="button" onclick="returnFromChataInModal('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold shrink-0 transition">
+                        Vrátit na svah
+                      </button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <button type="button" onclick="copyAtChataList()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Zkopírovat seznam (např. pro kuchyň)
+            </button>
+          `}
+        </div>
+      `);
+    };
+
+    window.returnFromChataInModal = async function(personId) {
+      const localP = state.people.find(x => x.id === personId);
+      if (localP) localP.atChata = false;
+      openAtChataModal();
+      await dbUpdate('people', personId, { atChata: false });
+      showToast('Vráceno na svah', 'success');
+    };
+
+    window.copyAtChataList = function() {
+      const list = getPeople()
+        .filter(p => p.gear !== 'nelyzar' && p.atChata)
+        .sort(sortAdultsFirst);
+      if (list.length === 0) return showToast('Nikdo není na chatě');
+      const lines = list.map(p => {
+        const team = state.teams.find(t => t.id === p.teamId);
+        return `• ${p.name}${team ? ` (${team.name})` : ''}`;
+      });
+      const ok = copyTextToClipboard(`Dnes na chatě / marod (${list.length}):\n` + lines.join('\n'));
+      showToast(ok ? 'Seznam zkopírován do schránky' : 'Nepodařilo se zkopírovat', ok ? 'success' : 'error');
+    };
+
     window.toggleTeamCheckIn = async function(personId, checked) {
       await dbUpdate('people', personId, { teamCheckedIn: checked });
     };
@@ -3953,18 +4923,69 @@
       showToast('Stav aktualizován', 'success');
     };
 
+    window.openRentalStatusPicker = function(id) {
+      if (!isAdultUser()) return;
+      const r = state.rentals.find(x => x.id === id);
+      if (!r) return;
+      const options = [
+        { key: 'pujceno', label: 'Půjčeno',       desc: 'Vybavení je půjčené a připravené na svah.', dot: 'bg-sky-500',     activeCls: 'border-sky-500 bg-sky-50 dark:bg-sky-950/50' },
+        { key: 'seridit', label: 'Nutno seřídit', desc: 'Potřebuje dotáhnout vázání nebo vyměnit velikost.', dot: 'bg-amber-500', activeCls: 'border-amber-500 bg-amber-50 dark:bg-amber-950/50' },
+        { key: 'vraceno', label: 'Vráceno',       desc: 'Vybavení bylo v pořádku vráceno do půjčovny.', dot: 'bg-emerald-500', activeCls: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50' },
+      ];
+
+      openModal(`Stav výpůjčky – ${r.personName || 'Osoba'}`, `
+        <div class="space-y-2.5">
+          ${options.map(o => {
+            const isCur = (r.status || 'pujceno') === o.key;
+            return `
+              <button type="button" onclick="selectRentalStatusFromPicker('${r.id}', '${o.key}')" class="w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition ${
+                isCur ? o.activeCls : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600'
+              }">
+                <span class="w-3.5 h-3.5 rounded-full ${o.dot} shrink-0"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>${o.label}</span>
+                    ${isCur ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900">Aktuální</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${o.desc}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `);
+    };
+
+    window.selectRentalStatusFromPicker = async function(id, status) {
+      closeModal();
+      await window.updateRentalStatus(id, status);
+    };
+
     window.deleteRental = async function(id) {
       await dbDelete('rentals', id);
       showToast('Záznam smazán');
     };
 
     // Harmonogram
-    window.selectDay = function(dayName) { state.selectedDayName = dayName; renderApp(); };
+    window.setScheduleView = function(view) {
+      state.scheduleView = view === 'week' ? 'week' : 'day';
+      renderApp();
+    };
+
+    window.selectDay = function(dayName) {
+      state.selectedDayName = dayName;
+      state.scheduleView = 'day';
+      renderApp();
+    };
 
     window.openDayModal = function() {
       openModal('Přidat den', `
         <form onsubmit="saveDay(event)" class="space-y-4">
-          <input id="d-name" type="text" required placeholder="např. Sobota 7. 2." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Název dne</label>
+            <input id="d-name" type="text" required placeholder="např. Sobota 7. 2. nebo Pondělí – Svah" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+            <p class="text-[11px] text-slate-400 mt-1.5">Tip: Když do názvu napíšeš den v týdnu nebo datum (např. „7. 2.“), aplikace sama zvýrazní právě probíhající blok.</p>
+          </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Přidat den</button>
         </form>
       `);
@@ -3975,61 +4996,229 @@
       const name = document.getElementById('d-name').value.trim();
       if (!name) return;
       const days = getScheduleDays();
-      if (!days.includes(name)) days.push(name);
+      if (days.some(d => d.toLowerCase() === name.toLowerCase())) {
+        state.selectedDayName = days.find(d => d.toLowerCase() === name.toLowerCase());
+        state.scheduleView = 'day';
+        closeModal();
+        showToast('Den s tímto názvem už existuje');
+        renderApp();
+        return;
+      }
+      days.push(name);
       await dbSet('board', state.tripCode, { tripCode: state.tripCode, scheduleDays: days });
       state.selectedDayName = name;
+      state.scheduleView = 'day';
       closeModal();
       showToast('Den přidán', 'success');
     };
 
+    window.openDuplicateDayModal = function(sourceDay) {
+      if (!isAdultUser() || !sourceDay) return;
+      const sourceBlocks = getSchedule().filter(b => b.dayName === sourceDay);
+      const suggested = suggestNextDayName(sourceDay);
+
+      openModal('Duplikovat den', `
+        <form onsubmit="duplicateDay(event)" class="space-y-4">
+          <input type="hidden" id="dup-source-day" value="${esc(sourceDay)}" />
+          <div class="p-3 rounded-xl bg-alpine-50 dark:bg-alpine-950/40 border border-alpine-200 dark:border-alpine-800 text-xs text-alpine-900 dark:text-alpine-200">
+            Zkopíruje se <strong>${czBlocksLabel(sourceBlocks.length)}</strong> ze dne <strong>${esc(sourceDay)}</strong> včetně časů, kategorií a zodpovědných osob.
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Název nového dne</label>
+            <input id="dup-day-name" type="text" required value="${esc(suggested)}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+          </div>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="dup-keep-done" type="checkbox" class="w-4 h-4 rounded text-alpine-600" />
+            <span>Ponechat stávající označení „hotovo“</span>
+          </label>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Zrušit</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm flex items-center justify-center gap-1.5">
+              <i data-lucide="copy" class="w-4 h-4"></i> Zkopírovat den
+            </button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.duplicateDay = async function(e) {
+      e.preventDefault();
+      if (!isAdultUser()) return;
+      const sourceDay = document.getElementById('dup-source-day').value;
+      const newDay = document.getElementById('dup-day-name').value.trim();
+      const keepDone = !!document.getElementById('dup-keep-done')?.checked;
+      if (!newDay) return;
+
+      const days = getScheduleDays();
+      if (days.some(d => d.toLowerCase() === newDay.toLowerCase())) {
+        showToast('Den s tímto názvem už existuje', 'error');
+        return;
+      }
+
+      const sourceBlocks = getSchedule().filter(b => b.dayName === sourceDay);
+      days.push(newDay);
+      await dbSet('board', state.tripCode, { tripCode: state.tripCode, scheduleDays: days });
+      await Promise.all(sourceBlocks.map(b => dbAdd('schedule', {
+        tripCode: state.tripCode,
+        dayName: newDay,
+        startTime: b.startTime || '',
+        endTime: b.endTime || '',
+        title: b.title || '',
+        category: inferScheduleCategory(b),
+        leader: b.leader || '',
+        note: b.note || '',
+        done: keepDone ? !!b.done : false,
+      })));
+
+      state.selectedDayName = newDay;
+      state.scheduleView = 'day';
+      closeModal();
+      showToast(`Zkopírováno (${czBlocksLabel(sourceBlocks.length)})`, 'success');
+    };
+
+    window.confirmDeleteDay = function(dayName) {
+      if (!isAdultUser() || !dayName) return;
+      const count = getSchedule().filter(b => b.dayName === dayName).length;
+      openModal('Smazat celý den?', `
+        <div class="space-y-4">
+          <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-sm text-rose-900 dark:text-rose-200">
+            Opravdu chceš smazat den <strong>${esc(dayName)}</strong>?
+            ${count > 0 ? `<div class="text-xs font-semibold mt-1 opacity-90">Smaže se i ${czBlocksLabel(count)} v tomto dni. Tuto akci nejde vrátit.</div>` : `<div class="text-xs font-semibold mt-1 opacity-90">V tomto dni zatím nejsou žádné bloky.</div>`}
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Zrušit</button>
+            <button type="button" data-day="${esc(dayName)}" onclick="deleteDay(this.dataset.day)" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Ano, smazat den</button>
+          </div>
+        </div>
+      `);
+    };
+
     window.deleteDay = async function(dayName) {
+      closeModal();
       const blocks = getSchedule().filter(b => b.dayName === dayName);
       await Promise.all(blocks.map(b => dbDelete('schedule', b.id)));
       const days = getScheduleDays().filter(d => d !== dayName);
       await dbSet('board', state.tripCode, { tripCode: state.tripCode, scheduleDays: days });
-      state.selectedDayName = days[0] || null;
+      if (state.selectedDayName === dayName) {
+        state.selectedDayName = days[0] || null;
+      }
       showToast('Den smazán');
     };
 
-    window.openScheduleModal = function(id = null) {
+    window.openScheduleModal = function(id = null, targetDay = null) {
       const b = id ? state.schedule.find(x => x.id === id) : null;
+      const dayName = b?.dayName || targetDay || state.selectedDayName || '';
+      const selectedCat = b ? inferScheduleCategory(b) : 'svah';
+      const durPreview = formatBlockDuration(b?.startTime || '08:15', b?.endTime || '');
+      const leaders = getLeaderSuggestions();
+      state.scheduleCatManual = !!b;
+
       openModal(b ? 'Upravit blok' : 'Přidat časový blok', `
         <form onsubmit="saveScheduleBlock(event, '${id || ''}')" class="space-y-4">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas od</label>
-              <input id="s-start" type="time" required value="${esc(b?.startTime || '08:15')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold" />
+          <input type="hidden" id="s-day" value="${esc(dayName)}" />
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-alpine-600 dark:text-alpine-400"></i>
+            ${esc(dayName || 'Nevybraný den')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas od</label>
+                <input id="s-start" type="time" required value="${esc(b?.startTime || '08:15')}" oninput="updateScheduleDurationPreview()" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas do</label>
+                <input id="s-end" type="time" value="${esc(b?.endTime || '')}" oninput="updateScheduleDurationPreview()" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold tabular-nums" />
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Čas do</label>
-              <input id="s-end" type="time" value="${esc(b?.endTime || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2.5 text-sm font-semibold" />
+            <div id="s-duration-preview" class="text-[11px] font-bold text-alpine-600 dark:text-alpine-400 ${durPreview ? '' : 'hidden'}">
+              ${durPreview ? `Délka bloku: ${esc(durPreview)}` : ''}
             </div>
           </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Aktivita</label>
-            <input id="s-title" type="text" required value="${esc(b?.title || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+            <input id="s-title" type="text" required value="${esc(b?.title || '')}" oninput="autoDetectScheduleCategory(this.value)" placeholder="např. Dopolední lyžování, Oběd, Večerní hra..." class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
           </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Kategorie (barva a ikonka na ose)</label>
+            <input type="hidden" id="s-category" value="${selectedCat}" />
+            <div id="s-cat-picker" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              ${Object.entries(SCHEDULE_CATEGORIES).map(([key, c]) => `
+                <button type="button" data-cat="${key}" onclick="selectScheduleCategory('${key}', true)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border-2 text-xs font-bold transition text-left ${
+                  key === selectedCat ? c.btnActive : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                }">
+                  <span class="text-base leading-none shrink-0">${c.emoji}</span>
+                  <span class="truncate">${c.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Zodpovědný dospělák</label>
-            <input id="s-leader" type="text" value="${esc(b?.leader || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input id="s-leader" type="text" list="s-leader-list" value="${esc(b?.leader || '')}" placeholder="např. Všichni nebo Honza" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
+            <datalist id="s-leader-list">
+              ${leaders.map(name => `<option value="${esc(name)}"></option>`).join('')}
+            </datalist>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Poznámka</label>
-            <input id="s-note" type="text" value="${esc(b?.note || '')}" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
+            <input id="s-note" type="text" value="${esc(b?.note || '')}" placeholder="např. Odjezd skibusem z parkoviště" class="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white font-bold text-sm">Uložit blok</button>
         </form>
       `);
     };
 
+    window.selectScheduleCategory = function(key, isManual = true) {
+      if (isManual) state.scheduleCatManual = true;
+      const hidden = document.getElementById('s-category');
+      if (hidden) hidden.value = key;
+      document.querySelectorAll('#s-cat-picker button').forEach(btn => {
+        const k = btn.dataset.cat;
+        const c = SCHEDULE_CATEGORIES[k];
+        const isSel = k === key;
+        btn.className = `flex items-center gap-2 px-2.5 py-2 rounded-xl border-2 text-xs font-bold transition text-left ${
+          isSel ? c.btnActive : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+        }`;
+      });
+    };
+
+    window.autoDetectScheduleCategory = function(title) {
+      if (state.scheduleCatManual) return;
+      const guess = inferScheduleCategory(title);
+      if (guess !== 'ostatni') {
+        window.selectScheduleCategory(guess, false);
+      }
+    };
+
+    window.updateScheduleDurationPreview = function() {
+      const start = document.getElementById('s-start')?.value || '';
+      const end = document.getElementById('s-end')?.value || '';
+      const el = document.getElementById('s-duration-preview');
+      if (!el) return;
+      const dur = formatBlockDuration(start, end);
+      if (dur) {
+        el.textContent = `Délka bloku: ${dur}`;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    };
+
     window.saveScheduleBlock = async function(e, id) {
       e.preventDefault();
       const data = {
         tripCode: state.tripCode,
-        dayName: state.selectedDayName,
+        dayName: document.getElementById('s-day').value || state.selectedDayName,
         startTime: document.getElementById('s-start').value,
         endTime: document.getElementById('s-end').value,
         title: document.getElementById('s-title').value.trim(),
+        category: document.getElementById('s-category').value || inferScheduleCategory(document.getElementById('s-title').value),
         leader: document.getElementById('s-leader').value.trim(),
         note: document.getElementById('s-note').value.trim(),
       };
@@ -4457,6 +5646,14 @@
     };
 
     window.addEventListener('load', initApp);
+
+    // Každou minutu obnoví živé zvýraznění "Právě teď" v Harmonogramu
+    setInterval(() => {
+      if (state.activeTab !== 'harmonogram' || document.visibilityState !== 'visible') return;
+      const modalOpen = !document.getElementById('modal-backdrop')?.classList.contains('hidden');
+      if (modalOpen) return;
+      renderApp();
+    }, 60000);
   </script>
 </body>
 </html>
