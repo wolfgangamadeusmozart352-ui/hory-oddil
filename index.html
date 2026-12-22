@@ -363,7 +363,19 @@
     let recordingTimerInterval = null;
     let recordingCancelFlag = false;
     let deferredInstallPrompt = null;
+    let nativePushListenersAttached = false;
+    let nativePushTokenWaiter = null;
     const MAX_VOICE_SECONDS = 180; // 3 minuty
+
+    // Detekce nativní Android aplikace (Capacitor)
+    const isNativeApp = () => {
+      try {
+        return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+      } catch (e) {
+        return false;
+      }
+    };
+    const getNativePushPlugin = () => window.Capacitor?.Plugins?.PushNotifications || null;
 
     const ALL_TABS = [
       { id: 'nastenka',    label: 'Nástěnka',    icon: 'pin',              guestAllowed: true },
@@ -636,7 +648,12 @@
       applyDarkMode();
       updateHeaderUserUI();
       renderNavigation();
-      await registerServiceWorker();
+
+      if (isNativeApp()) {
+        setupNativePushListeners();
+      } else {
+        await registerServiceWorker();
+      }
 
       try {
         const app = initializeApp(firebaseConfig);
@@ -646,13 +663,15 @@
         await signInAnonymously(auth);
         currentUser = auth.currentUser;
 
-        // Bezpečná inicializace Firebase Cloud Messaging (pokud prohlížeč podporuje)
-        try {
-          if (await isMessagingSupported()) {
-            messaging = getMessaging(app);
+        // Webové Firebase Cloud Messaging (jen pro prohlížeč / iPhone PWA)
+        if (!isNativeApp()) {
+          try {
+            if (await isMessagingSupported()) {
+              messaging = getMessaging(app);
+            }
+          } catch (mErr) {
+            console.warn('FCM není v tomto prohlížeči podporováno:', mErr);
           }
-        } catch (mErr) {
-          console.warn('FCM není v tomto prohlížeči podporováno:', mErr);
         }
 
         setSyncStatus('live', 'Živá synchronizace');
@@ -857,7 +876,7 @@
       document.getElementById('menu-clear-btn')?.classList.toggle('hidden', !isAdmin());
 
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      document.getElementById('menu-install-btn')?.classList.toggle('hidden', isStandalone);
+      document.getElementById('menu-install-btn')?.classList.toggle('hidden', isStandalone || isNativeApp());
     }
 
     // -----------------------------------------------------------------------
@@ -1122,7 +1141,7 @@
         "  );",
         "});",
         "",
-        "// Příjem Push notifikací na pozadí (Android + iPhone PWA)",
+        "// Příjem Push notifikací na pozadí (Android web + iPhone PWA)",
         "self.addEventListener('push', (event) => {",
         "  let payload = {};",
         "  try {",
@@ -1265,7 +1284,7 @@
     };
 
     // -----------------------------------------------------------------------
-    // PUSH NOTIFIKACE (FCM + CLOUDFLARE WORKER POŠŤÁK)
+    // PUSH NOTIFIKACE (NATIVNÍ ANDROID CAPACITOR + WEB/iPHONE PWA + WORKER)
     // -----------------------------------------------------------------------
     function getTokenDocId(tok) {
       return (tok.slice(0, 24) + '_' + tok.slice(-48)).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1288,10 +1307,10 @@
       return [
         '// =====================================================================',
         '// HORY – RYCHLÝ PUSH POŠŤÁK (Cloudflare Worker -> FCM v1)',
+        '// Podporuje NATIVNÍ Android APK (vlastní zvuk + vysoká priorita)',
+        '// i webovou PWA verzi pro PC a iPhone!',
         '// =====================================================================',
-        '// 1. Otevři stažený .json soubor z Firebase (Service Account).',
-        '// 2. Do uvozovek níže vlož hodnoty "client_email" a "private_key".',
-        '// 3. Klikni na Deploy a zkopíruj URL Workeru do aplikace.',
+        '// Při aktualizaci ze starší verze zachovej své stávající CLIENT_EMAIL a PRIVATE_KEY.',
         '// =====================================================================',
         '',
         'const PROJECT_ID   = "hory-oddil";',
@@ -1314,7 +1333,7 @@
         '      return new Response(null, { headers: CORS_HEADERS });',
         '    }',
         "    if (request.method === 'GET') {",
-        "      return new Response('Hory Push Worker bezi OK!', {",
+        "      return new Response('Hory Push Worker v2 (Android APK + Web) bezi OK!', {",
         "        headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain;charset=utf-8' }",
         '      });',
         '    }',
@@ -1325,33 +1344,76 @@
         '    const startedAt = Date.now();',
         '    try {',
         '      const body = await request.json();',
-        '      const tokens = Array.from(new Set((body.tokens || []).filter(Boolean)));',
-        '      if (!tokens.length) {',
+        '',
+        '      // Sloučení nových targets ({ token, platform }) i starého pole tokens',
+        '      const targetMap = new Map();',
+        '      if (Array.isArray(body.targets)) {',
+        '        for (const t of body.targets) {',
+        '          if (!t || !t.token) continue;',
+        "          const plat = t.platform === 'android' ? 'android' : 'web';",
+        "          if (!targetMap.has(t.token) || plat === 'android') targetMap.set(t.token, plat);",
+        '        }',
+        '      } else if (Array.isArray(body.tokens)) {',
+        '        for (const tok of body.tokens) {',
+        "          if (tok) targetMap.set(tok, 'web');",
+        '        }',
+        '      }',
+        '',
+        '      const targets = Array.from(targetMap, ([token, platform]) => ({ token, platform }));',
+        '      if (!targets.length) {',
         '        return jsonResp({ ok: true, sent: 0, failedCount: 0, deadTokens: [], elapsedMs: 0 });',
         '      }',
         '',
         '      const accessToken = await getAccessToken();',
         "      const url = 'https://fcm.googleapis.com/v1/projects/' + PROJECT_ID + '/messages:send';",
         '      const msgId = String(body.msgId || Date.now());',
+        '      const isImp = !!body.important;',
+        "      const title = String(body.title || 'Hory – Chat');",
+        "      const bodyText = String(body.body || 'Nová zpráva v chatu');",
+        "      const tripCode = String(body.tripCode || '');",
+        "      const targetUrl = String(body.url || './?tab=chat');",
         '',
         '      // Paralelní odeslání na všechna zařízení najednou',
-        '      const results = await Promise.all(tokens.map(async (token) => {',
-        '        const fcmPayload = {',
-        '          message: {',
-        '            token,',
-        '            data: {',
-        "              title: String(body.title || 'Hory – Chat'),",
-        "              body: String(body.body || 'Nová zpráva v chatu'),",
-        "              important: body.important ? '1' : '0',",
-        "              tripCode: String(body.tripCode || ''),",
-        '              msgId,',
-        "              url: String(body.url || './?tab=chat')",
-        '            },',
-        '            webpush: {',
-        "              headers: { Urgency: 'high', TTL: '86400' }",
-        '            }',
-        '          }',
+        '      const results = await Promise.all(targets.map(async ({ token, platform }) => {',
+        '        const commonData = {',
+        '          title,',
+        '          body: bodyText,',
+        "          important: isImp ? '1' : '0',",
+        '          tripCode,',
+        '          msgId,',
+        '          url: targetUrl',
         '        };',
+        '',
+        "        const fcmPayload = platform === 'android'",
+        '          ? {',
+        '              message: {',
+        '                token,',
+        '                notification: { title, body: bodyText },',
+        '                data: commonData,',
+        '                android: {',
+        "                  priority: 'high',",
+        "                  ttl: '86400s',",
+        '                  notification: {',
+        "                    channel_id: isImp ? 'hory_chat_imp_v1' : 'hory_chat_v1',",
+        "                    sound: 'hory_notify',",
+        "                    icon: 'ic_stat_hory',",
+        "                    color: isImp ? '#e11d48' : '#0272c7',",
+        "                    tag: 'hory-chat-' + msgId,",
+        "                    notification_priority: isImp ? 'PRIORITY_MAX' : 'PRIORITY_HIGH',",
+        '                    default_vibrate_timings: true',
+        '                  }',
+        '                }',
+        '              }',
+        '            }',
+        '          : {',
+        '              message: {',
+        '                token,',
+        '                data: commonData,',
+        '                webpush: {',
+        "                  headers: { Urgency: 'high', TTL: '86400' }",
+        '                }',
+        '              }',
+        '            };',
         '',
         '        const res = await fetch(url, {',
         "          method: 'POST',",
@@ -1496,6 +1558,132 @@
       );
     }
 
+    // Nativní Android (Capacitor PushNotifications) listener + registrace kanálů
+    function setupNativePushListeners() {
+      const PushNotifications = getNativePushPlugin();
+      if (!PushNotifications || nativePushListenersAttached) return;
+      nativePushListenersAttached = true;
+
+      PushNotifications.addListener('registration', (token) => {
+        const val = token?.value || '';
+        if (nativePushTokenWaiter) {
+          const { resolve } = nativePushTokenWaiter;
+          nativePushTokenWaiter = null;
+          resolve(val);
+        }
+        if (val && state.pushMode !== 'off' && isAdultUser() && db && currentUser) {
+          state.pushToken = val;
+          localStorage.setItem('hory_push_token', val);
+          dbSet('pushTokens', getTokenDocId(val), {
+            tripCode: state.tripCode,
+            accountId: state.session?.id || 'adult',
+            accountName: state.session?.name || 'Dospělák',
+            token: val,
+            platform: 'android',
+            mode: state.pushMode,
+            updatedAt: Date.now(),
+          }).catch(() => {});
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        console.error('Chyba registrace nativního FCM tokenu:', err);
+        if (nativePushTokenWaiter) {
+          const { reject } = nativePushTokenWaiter;
+          nativePushTokenWaiter = null;
+          reject(new Error(err?.error || 'Registrace notifikací selhala'));
+        }
+      });
+
+      PushNotifications.addListener('pushNotificationReceived', (notification) => {
+        // Při otevřené aplikaci mimo chat ukážeme přehlednou hlášku
+        if (state.activeTab !== 'chat') {
+          const title = notification?.title || notification?.data?.title || 'Nová zpráva v chatu';
+          showToast(title);
+        }
+      });
+
+      PushNotifications.addListener('pushNotificationActionPerformed', () => {
+        if (isAdultUser()) {
+          window.switchTab('chat');
+        }
+      });
+    }
+
+    async function ensureNativeChannels(PushNotifications) {
+      if (!PushNotifications || typeof PushNotifications.createChannel !== 'function') return;
+      try {
+        await PushNotifications.createChannel({
+          id: 'hory_chat_v1',
+          name: 'Zprávy z chatu',
+          description: 'Běžné zprávy, fotky a hlasovky z týmového chatu.',
+          importance: 5,
+          visibility: 1,
+          sound: 'hory_notify',
+          vibration: true,
+          lights: true,
+          lightColor: '#0272c7',
+        });
+        await PushNotifications.createChannel({
+          id: 'hory_chat_imp_v1',
+          name: 'Důležité zprávy (!)',
+          description: 'Naléhavé zprávy označené vykřičníkem (!).',
+          importance: 5,
+          visibility: 1,
+          sound: 'hory_notify',
+          vibration: true,
+          lights: true,
+          lightColor: '#e11d48',
+        });
+      } catch (err) {
+        console.warn('Vytvoření notifikačních kanálů selhalo (kanály už mohou existovat z MainActivity):', err);
+      }
+    }
+
+    async function ensureNativeFcmToken() {
+      const PushNotifications = getNativePushPlugin();
+      if (!PushNotifications) {
+        throw new Error('Plugin PushNotifications není v této aplikaci dostupný.');
+      }
+      setupNativePushListeners();
+      await ensureNativeChannels(PushNotifications);
+
+      let perm = await PushNotifications.checkPermissions();
+      if (perm.receive !== 'granted') {
+        perm = await PushNotifications.requestPermissions();
+      }
+      if (perm.receive !== 'granted') {
+        throw new Error('Povolení notifikací nebylo uděleno. Povol je v Nastavení telefonu → Aplikace → Hory.');
+      }
+
+      return await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (nativePushTokenWaiter) {
+            nativePushTokenWaiter = null;
+            reject(new Error('Vypršel čas při získávání tokenu zařízení (zkontroluj signál a google-services.json).'));
+          }
+        }, 15000);
+
+        nativePushTokenWaiter = {
+          resolve: (tok) => {
+            clearTimeout(timer);
+            if (!tok) reject(new Error('Nepodařilo se získat FCM token zařízení.'));
+            else resolve(tok);
+          },
+          reject: (err) => {
+            clearTimeout(timer);
+            reject(err);
+          },
+        };
+
+        Promise.resolve(PushNotifications.register()).catch((err) => {
+          clearTimeout(timer);
+          nativePushTokenWaiter = null;
+          reject(err);
+        });
+      });
+    }
+
     async function ensureFcmToken() {
       if (!('Notification' in window) || !('serviceWorker' in navigator)) {
         throw new Error('Tento prohlížeč nepodporuje Push notifikace.');
@@ -1523,11 +1711,22 @@
       return token;
     }
 
+    async function ensureActivePushToken() {
+      return isNativeApp() ? await ensureNativeFcmToken() : await ensureFcmToken();
+    }
+
     async function syncPushTokenInBackground() {
       if (!isAdultUser() || state.pushMode === 'off') return;
-      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
       try {
-        const token = await ensureFcmToken();
+        if (isNativeApp()) {
+          const PushNotifications = getNativePushPlugin();
+          if (!PushNotifications) return;
+          const perm = await PushNotifications.checkPermissions();
+          if (perm.receive !== 'granted') return;
+        } else {
+          if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        }
+        const token = await ensureActivePushToken();
         state.pushToken = token;
         localStorage.setItem('hory_push_token', token);
         await dbSet('pushTokens', getTokenDocId(token), {
@@ -1535,6 +1734,7 @@
           accountId: state.session?.id || 'adult',
           accountName: state.session?.name || 'Dospělák',
           token,
+          platform: isNativeApp() ? 'android' : 'web',
           mode: state.pushMode,
           updatedAt: Date.now(),
         });
@@ -1545,6 +1745,7 @@
 
     window.setPushMode = async function(mode) {
       if (!isAdultUser()) return;
+      const platform = isNativeApp() ? 'android' : 'web';
 
       if (mode === 'off') {
         state.pushMode = 'off';
@@ -1555,6 +1756,7 @@
             accountId: state.session?.id || 'adult',
             accountName: state.session?.name || 'Dospělák',
             token: state.pushToken,
+            platform,
             mode: 'off',
             updatedAt: Date.now(),
           });
@@ -1567,7 +1769,7 @@
 
       try {
         showToast('Aktivuji notifikace...');
-        const token = await ensureFcmToken();
+        const token = await ensureActivePushToken();
         state.pushToken = token;
         state.pushMode = mode;
         localStorage.setItem('hory_push_token', token);
@@ -1577,6 +1779,7 @@
           accountId: state.session?.id || 'adult',
           accountName: state.session?.name || 'Dospělák',
           token,
+          platform,
           mode,
           updatedAt: Date.now(),
         });
@@ -1613,10 +1816,12 @@
         showToast('Nejprve si zapni notifikace nahoře', 'error');
         return;
       }
+      const platform = isNativeApp() ? 'android' : 'web';
       try {
         showToast('Odesílám testovací notifikaci...');
         const t0 = performance.now();
         const { res, data } = await sendPushWithRetry(endpoint, {
+          targets: [{ token: state.pushToken, platform }],
           tokens: [state.pushToken],
           title: `🔔 Test notifikací (${state.tripCode})`,
           body: `Ahoj ${state.session?.name || ''}, push notifikace fungují na jedničku!`,
@@ -1647,7 +1852,7 @@
       if (!endpoint) return;
 
       const isImp = !!msgPayload.important;
-      const targets = state.pushTokens.filter(t =>
+      const rawTargets = state.pushTokens.filter(t =>
         t.tripCode === state.tripCode &&
         t.token &&
         t.mode !== 'off' &&
@@ -1655,8 +1860,16 @@
         (isImp || t.mode === 'all')
       );
 
-      const tokens = Array.from(new Set(targets.map(t => t.token)));
-      if (tokens.length === 0) return;
+      const tokenMap = new Map();
+      rawTargets.forEach(t => {
+        const plat = t.platform === 'android' ? 'android' : 'web';
+        if (!tokenMap.has(t.token) || plat === 'android') {
+          tokenMap.set(t.token, plat);
+        }
+      });
+
+      const targets = Array.from(tokenMap, ([token, platform]) => ({ token, platform }));
+      if (targets.length === 0) return;
 
       let body = msgPayload.text || '';
       if (msgPayload.imageData) body = body ? `📷 ${body}` : '📷 Poslal(a) fotku';
@@ -1666,7 +1879,8 @@
 
       try {
         const { data } = await sendPushWithRetry(endpoint, {
-          tokens,
+          targets,
+          tokens: targets.map(t => t.token),
           title,
           body: body.slice(0, 160),
           important: isImp,
@@ -1684,10 +1898,12 @@
 
     window.openPushModal = function() {
       if (!isAdultUser()) return;
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const native = isNativeApp();
+      const isIos = !native && /iphone|ipad|ipod/i.test(navigator.userAgent);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       const endpoint = state.board?.pushEndpointUrl || '';
       const activeDevices = state.pushTokens.filter(t => t.tripCode === state.tripCode && t.mode !== 'off' && t.token);
+      const nativeDevicesCount = activeDevices.filter(t => t.platform === 'android').length;
 
       const modeCard = (key, icon, title, desc) => {
         const active = state.pushMode === key;
@@ -1709,6 +1925,13 @@
 
       openModal('Push notifikace', `
         <div class="space-y-4">
+          ${native ? `
+            <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 font-bold flex items-center gap-2">
+              <span class="text-base leading-none">🤖</span>
+              <span>Nativní Android aplikace • okamžité doručení i při zamčeném mobilu a vlastní zvuk</span>
+            </div>
+          ` : ''}
+
           ${(isIos && !isStandalone) ? `
             <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 font-semibold">
               🍎 Na iPhonu fungují notifikace až po přidání aplikace na plochu (Safari → Sdílet → Přidat na plochu) a otevření z ikony.
@@ -1723,7 +1946,10 @@
           </div>
 
           <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-            <strong>Tip pro Android / Samsung:</strong> Aby oznámení nechodila až po odemčení, nastav v mobilu u <strong>Hory</strong> i <strong>Chrome</strong>: <em>Nastavení → Aplikace → Baterie → Bez omezení</em>.
+            ${native
+              ? `<strong>Tip pro Samsung / Android:</strong> Pokud by systém aplikaci časem uspával, nastav <em>Nastavení → Aplikace → Hory → Baterie → Bez omezení</em>.`
+              : `<strong>Tip pro Android / Samsung:</strong> Aby oznámení nechodila až po odemčení, nastav v mobilu u <strong>Hory</strong> i <strong>Chrome</strong>: <em>Nastavení → Aplikace → Baterie → Bez omezení</em>.`
+            }
           </div>
 
           ${(state.pushMode !== 'off' && endpoint) ? `
@@ -1735,9 +1961,9 @@
 
           ${isAdmin() ? `
             <div class="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="text-xs font-extrabold uppercase text-alpine-600 dark:text-alpine-400">Admin: Odesílač (Cloudflare Worker)</div>
-                <span class="text-[11px] font-bold text-slate-500">${activeDevices.length} aktivních zařízení</span>
+                <span class="text-[11px] font-bold text-slate-500">${activeDevices.length} zařízení (${nativeDevicesCount} Android APK)</span>
               </div>
 
               <form onsubmit="savePushEndpoint(event)" class="space-y-2">
@@ -1750,6 +1976,7 @@
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-alpine-600 hover:bg-alpine-700 text-white text-xs font-bold">Uložit URL</button>
                 </div>
               </form>
+              <p class="text-[10px] text-slate-400">Pro vlastní zvuk a okamžité doručení v Android APK aktualizuj kód v Cloudflare Workeru tlačítkem „Zkopírovat Worker“ (zachovej své <code>CLIENT_EMAIL</code> a <code>PRIVATE_KEY</code>).</p>
             </div>
           ` : (!endpoint ? `
             <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold text-center">
